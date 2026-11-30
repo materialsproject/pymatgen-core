@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import re
+from datetime import datetime
 
 import numpy as np
 import pytest
@@ -258,6 +259,47 @@ def test_set_nbands_unknown(text: list[str]):
     with pytest.warns(UserWarning, match="Could not determine the number of bands"):
         joutslice._set_nbands(text)
     assert joutslice.nbands is None
+
+
+def test_get_run_config():
+    # A GPU run, printed before JDFTx c59720a8 ("Memory pool size")
+    assert JDFTXOutfileSlice._from_out_slice(ex_slice1, [], []).run_config == {
+        "version": "1.7.0",
+        "git_hash": "12396ea5",
+        "executable": "/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu",
+        "command_line": "-i in -o out",
+        "start_time": datetime.fromisoformat("2024-03-08 17:55:15"),
+        "hosts": ["nid001569"],
+        "nodes": 1,
+        "processes": 1,
+        "threads": 16,
+        "gpus": 1.0,
+        "gpu_devices": ["NVIDIA A100-SXM4-40GB"],
+        "mem_per_process_mb": 36000,
+    }
+    # The current format (written from JDFTx's printf formats): no git hash, two nodes, empty command line
+    header = """
+*************** JDFTx 1.7.0  ***************
+
+Start date and time: Sat Nov  7 13:06:59 2026
+Executable jdftx with empty command-line (run with -h or --help for command-line options).
+Running on hosts (process indices):  nid001 (0-1,3)  nid002 (2,4-5)
+Divided in process groups (process indices):  0 (0)  1 (1)  2 (2)  3 (3)  4 (4)  5 (5)
+gpuInit: Found compatible cuda device 0 'NVIDIA H100 80GB HBM3'
+gpuInit: Selected device 0
+Resource initialization completed at t[s]:      0.01
+Run totals: 6 processes, 12 threads, 2 GPUs
+Allocation cache: target size: 70000 MB (per process), margin: 0.5
+"""
+    run_config = JDFTXOutfileSlice()._get_run_config(header.splitlines())
+    assert (run_config["version"], run_config["git_hash"]) == ("1.7.0", None)
+    assert (run_config["executable"], run_config["command_line"]) == ("jdftx", None)
+    assert run_config["start_time"] == datetime.fromisoformat("2026-11-07 13:06:59")
+    assert run_config["hosts"] == ["nid001", "nid002"]
+    assert run_config["nodes"] == 2
+    assert run_config["gpus"] == 2.0
+    assert run_config["gpu_devices"] == ["NVIDIA H100 80GB HBM3"]
+    assert run_config["mem_per_process_mb"] == 70000
 
 
 def test_write():
