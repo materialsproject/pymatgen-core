@@ -1368,7 +1368,8 @@ class CompleteDos(Dos):
         site_pdoss = []
         for site_pdos in dct["pdos"]:
             orb_dos = {}
-            # TODO(2027-08-17): Remove legacy "dx2" deserialization.
+            # Keep reading legacy "dx2" keys after the enum alias is removed.
+            # Revisit legacy read support only after a transition period following the writer switch below.
             for orb_str, odos in site_pdos.items():
                 orb = Orbital["dx2_y2" if orb_str == "dx2" else orb_str]
                 orb_dos[orb] = {Spin(int(k)): np.asarray(v) for k, v in odos["densities"].items()}
@@ -1378,7 +1379,7 @@ class CompleteDos(Dos):
 
     def as_dict(self) -> dict[str, Any]:
         """JSON-serializable dict representation of CompleteDos."""
-        # TODO(2027-08-17): Serialize canonical "dx2_y2" names instead of the legacy "dx2" key.
+        # TODO(2027-08-17): Write "dx2_y2" instead of "dx2", while keeping both readable in from_dict.
         dct = {
             "@module": type(self).__module__,
             "@class": type(self).__name__,
