@@ -190,6 +190,7 @@ class TestLattice(MatSciTest):
     def test_get_integer_index_input_types(self, miller):
         orig = np.array(miller, dtype=float)
         assert get_integer_index(miller) == (1, 2, 0)
+        assert all(type(idx) is int for idx in get_integer_index(miller))
         # The caller's array must not be modified in place
         assert_allclose(miller, orig)
 
