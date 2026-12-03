@@ -92,15 +92,22 @@ def _load_yaml_config(fname):
         fname += ".yaml"
     config = loadfn(fname)
     if "PARENT" in config:
-        parent_config = _load_yaml_config(config["PARENT"])
-        for k, v in parent_config.items():
-            if k not in config:
-                config[k] = v
-            elif isinstance(v, dict):
-                v_new = config.get(k, {})
-                v_new.update(v)
-                config[k] = v_new
+        config = _merge_config(_load_yaml_config(config["PARENT"]), config)
     return config
+
+
+def _merge_config(parent: dict, child: dict) -> dict:
+    """Merge a child YAML config onto its parent: the child's values win, and nested
+    dicts (e.g. INCAR, or INCAR.MAGMOM) are merged key by key, so a child can override
+    single entries without repeating the parent's. Neither input is mutated.
+    """
+    merged = dict(parent)
+    for key, val in child.items():
+        if isinstance(val, dict) and isinstance(parent.get(key), dict):
+            merged[key] = _merge_config(parent[key], val)
+        else:
+            merged[key] = val
+    return merged
 
 
 @dataclass
@@ -1663,11 +1670,6 @@ class MPStaticSet(VaspInputSet):
         return {"reciprocal_density": self.reciprocal_density * factor}
 
 
-# Starting magnetic moments (muB) for undecorated lanthanide sites in MatPES sets: the 4f spin moment of the
-# trivalent ion (Hund's rule) for the elements whose sites get trapped in low-spin states from 0.6 muB.
-MATPES_LN_MAGMOM: dict[str, float] = {"Pr": 2, "Nd": 3, "Pm": 4, "Sm": 5, "Tb": 6}
-
-
 @dataclass
 class MatPESStaticSet(VaspInputSet):
     """Create input files for a MatPES static calculation.
@@ -1683,7 +1685,7 @@ class MatPESStaticSet(VaspInputSet):
     functional still applies.
 
     Sites of Pr, Nd, Pm, Sm and Tb without an oxidation state start from the 4f spin moment of the
-    trivalent ion (2, 3, 4, 5 and 6 muB; see MATPES_LN_MAGMOM) instead of the generic 0.6 muB, which
+    trivalent ion (2, 3, 4, 5 and 6 muB; MAGMOM in MatPESStaticSet.yaml) instead of the generic 0.6 muB, which
     leaves a sizable fraction of these sites in trapped low-spin states.
 
     Args:
@@ -1732,14 +1734,6 @@ class MatPESStaticSet(VaspInputSet):
                 f"Unrecognized xc_functional='{self.xc_functional}'. "
                 f"Supported exchange-correlation functionals are {valid_xc_functionals}"
             )
-
-        # Start the 4f shell of Pr, Nd, Pm, Sm and Tb high-spin when the structure carries no oxidation states
-        # (e.g. MD snapshots). From the generic 0.6 muB default, 13-20% of Pr-Sm sites (and 8% of Tb sites)
-        # converged to near-zero moments in MatPES-type static calculations, and restarting those from the
-        # 4f moment lowered the energy by 0.24-0.81 eV/atom. Gd and Dy-Tm already reach their full moment
-        # from 0.6 muB; Ce and Eu already start high in the base settings. Explicit MAGMOM settings (user
-        # settings, site magmoms, oxidation-state keys such as "Nd3+") still take precedence.
-        self._config_dict["INCAR"]["MAGMOM"] = {**self._config_dict["INCAR"].get("MAGMOM", {}), **MATPES_LN_MAGMOM}
 
         default_potcars = self.CONFIG["PARENT"].replace("PBE", "PBE_").replace("Base", "")  # PBE64Base -> PBE_64
         self.user_potcar_functional = self.user_potcar_functional or default_potcars
