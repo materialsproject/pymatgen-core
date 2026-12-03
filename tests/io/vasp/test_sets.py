@@ -935,6 +935,31 @@ class TestMatPESStaticSet(MatSciTest):
             # this part only runs if POTCAR files are available
             assert str(input_set.potcar[0]) == str(PotcarSingle.from_symbol_and_functional("Fe_pv", "PBE_64"))
 
+    def test_lanthanide_magmom(self):
+        # Undecorated Pr, Nd, Pm, Sm and Tb start from their 4f spin moment; Gd keeps the generic default,
+        # Fe keeps its base-set value, and MPRelaxSet is unchanged.
+        species = ["Pr", "Nd", "Pm", "Sm", "Tb", "Gd", "Fe", "O"]
+        coords = [[0.125 * idx, 0.125 * idx, 0.125 * idx] for idx in range(len(species))]
+        struct = Structure(Lattice.cubic(8), species, coords)
+        expected = {"Pr": 2, "Nd": 3, "Pm": 4, "Sm": 5, "Tb": 6, "Gd": 0.6, "Fe": 5, "O": 0.6}
+        for xc in ("PBE", "R2SCAN"):
+            input_set = MatPESStaticSet(struct, xc_functional=xc)
+            symbols = [site.specie.symbol for site in input_set.poscar.structure]
+            assert input_set.incar["MAGMOM"] == approx([expected[sym] for sym in symbols])
+        mp_set = MPRelaxSet(struct)
+        mp_symbols = [site.specie.symbol for site in mp_set.poscar.structure]
+        assert mp_set.incar["MAGMOM"][mp_symbols.index("Nd")] == approx(0.6)
+
+        # explicit settings still take precedence
+        user_set = MatPESStaticSet(struct, user_incar_settings={"MAGMOM": {"Nd": 0.5}})
+        user_symbols = [site.specie.symbol for site in user_set.poscar.structure]
+        assert user_set.incar["MAGMOM"][user_symbols.index("Nd")] == approx(0.5)
+        decorated = struct.copy()
+        decorated.replace_species({"Nd": Species("Nd", 2)})
+        dec_set = MatPESStaticSet(decorated)
+        dec_symbols = [site.specie.symbol for site in dec_set.poscar.structure]
+        assert dec_set.incar["MAGMOM"][dec_symbols.index("Nd")] == approx(3)  # no "Nd2+" key: element default
+
     def test_with_prev_incar(self):
         default_prev = MatPESStaticSet(structure=self.struct, prev_incar=self.prev_incar)
         incar = default_prev.incar
