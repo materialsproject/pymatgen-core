@@ -12,6 +12,7 @@ import pprint
 import re
 import warnings
 from dataclasses import dataclass, field
+from email.utils import parsedate_to_datetime
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import numpy as np
@@ -88,6 +89,12 @@ class JDFTXOutfileSlice(_OutputMSONable):
 
     Attributes:
         prefix (str | None): Prefix of dump files for JDFTx calculation.
+        run_config (dict): Run configuration from the header JDFTx prints before the input: "version" and "git_hash"
+            of the build (the commit when cmake last ran), "executable" (as invoked) and "command_line", "start_time"
+            (datetime, local time of the run), "hosts" (one per node) and "nodes", the run totals "processes",
+            "threads" and "gpus" (float, as processes can share GPUs), "gpu_devices" (names of the CUDA devices found
+            on the first node, used or not) and "mem_per_process_mb" (GPU memory pool size per process, None if
+            unlimited). A value is None if the header doesn't print it.
         jstrucs (JOutStructures | None): JOutStructures instance containing intermediate structures. Holds a "slices"
             attribute, which is a list of JOutStructure instances. (A JOutStructure instance functions as a Structure
             object, along with a JElSteps instance (stored as elecmindata) and other JDFTx-calculation-specific data.)
@@ -214,6 +221,7 @@ class JDFTXOutfileSlice(_OutputMSONable):
     """
 
     prefix: str | None = None
+    run_config: dict[str, Any] | None = None
 
     jstrucs: JOutStructures | None = None
     constant_lattice: bool | None = None
@@ -386,6 +394,7 @@ class JDFTXOutfileSlice(_OutputMSONable):
         return instance
 
     def _from_out_slice_init_all(self, text: list[str], skim_levels: list[str], skip_props: list[str]) -> None:
+        self.run_config = self._get_run_config(text)
         self._set_internal_infile(text)
         self._set_geomopt_vars(text)
         self._set_jstrucs(text, skim_levels=skim_levels, skip_props=skip_props)
@@ -537,6 +546,47 @@ class JDFTXOutfileSlice(_OutputMSONable):
         if line is None:
             return None
         return text[line].strip().split()[-1].strip()
+
+    def _get_run_config(self, text: list[str]) -> dict[str, Any]:
+        """Get run_config from the header JDFTx prints before the input (initSystem in JDFTx's core/Util.cpp).
+
+        Args:
+            text (list[str]): Output of read_file for out file.
+
+        Returns:
+            dict[str, Any]: The run_config dictionary (see the class docstring).
+        """
+        header = "\n".join(text[: find_key_first("Input parsed successfully", text)])
+
+        def search(pattern: str) -> re.Match[str] | None:
+            return re.search(pattern, header, re.MULTILINE)
+
+        version = search(r"^\*+ JDFTx (\S+) +(?:\(git hash (\w+)\))?")
+        exe = search(r"^Executable (.+?) with (?:command-line: (.*)|empty command-line)")
+        # ctime format; email.utils reads its English day and month names in any locale (strptime doesn't)
+        start = search(r"^Start date and time: (\w{3} \w{3} [ \d]\d \d\d:\d\d:\d\d \d{4})$")
+        hosts_line = search(r"^Running on hosts \(process indices\):(.*)$")
+        # "host (0-3,5)", or "host ( 0 1 2 3 5 )" before JDFTx 1.4
+        hosts = re.findall(r"(\S+) \([\d ,-]+\)", hosts_line[1]) if hosts_line else []
+        totals = search(r"^Run totals: (\d+) processes, (\d+) threads, (\S+) GPUs$")
+        # "Memory pool size" before JDFTx c59720a8 (2026-04); "target size: unlimited" gives None
+        mem = search(r"^(?:Memory pool size|Allocation cache: target size): (\d+) MB \(per process\)")
+        return {
+            "version": version and version[1],
+            "git_hash": version and version[2],
+            "executable": exe and exe[1],
+            "command_line": exe and exe[2],
+            "start_time": start and parsedate_to_datetime(start[1]),
+            "hosts": hosts or None,
+            "nodes": len(hosts) or None,
+            "processes": totals and int(totals[1]),
+            "threads": totals and int(totals[2]),
+            "gpus": totals and float(totals[3]),
+            # Only the head process prints, so these are the devices of the first node
+            "gpu_devices": re.findall(r"^gpuInit: Found compatible cuda device \d+ '(.*)'$", header, re.MULTILINE)
+            or None,
+            "mem_per_process_mb": mem and int(mem[1]),
+        }
 
     def _get_prefix(self, text: list[str]) -> str | None:
         """
