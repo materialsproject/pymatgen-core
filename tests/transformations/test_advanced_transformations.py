@@ -11,7 +11,6 @@ from numpy.testing import assert_allclose, assert_array_equal
 from pytest import approx
 
 import pymatgen.transformations.advanced_transformations as advanced
-from pymatgen.command_line.enumlib_caller import _is_enumlib_jl
 from pymatgen.core import Composition, DummySpecies, Lattice, Molecule, Species, Structure
 from pymatgen.core.energy_models import IsingModel, SymmetryModel
 from pymatgen.core.interface import GrainBoundaryGenerator
@@ -555,14 +554,8 @@ class TestMagOrderingTransformation(MatSciTest):
 
 @pytest.mark.skipif(not enumlib_present, reason="enum_lib not present.")
 class TestDopingTransformation(MatSciTest):
-    # Enumlib.jl derives a spurious symmetry op for this non-primitive 1x2x3
-    # supercell and aborts with a dset-match error.
-    @pytest.mark.xfail(
-        _is_enumlib_jl(enum_cmd),
-        reason="https://github.com/glwhart/Enumlib.jl/issues/4",
-        raises=ValueError,
-        strict=True,
-    )
+    # Enumlib.jl < 0.6.0 derived a spurious symmetry op for this non-primitive
+    # 1x2x3 supercell (https://github.com/glwhart/Enumlib.jl/issues/4).
     def test_apply_transformation_supercell(self):
         structure = MatSciTest.get_structure("LiFePO4")
         spga = SpacegroupAnalyzer(structure, 0.1)

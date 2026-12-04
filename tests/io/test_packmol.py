@@ -143,15 +143,17 @@ class TestPackmolSet(MatSciTest):
             ],
         )
         pw.write_input(self.tmp_path)
+        # Packmol.jl (packmol>=100) packs this box in under 1 s
         with pytest.raises(TimeoutExpired):
-            pw.run(self.tmp_path, 1)
+            pw.run(self.tmp_path, 0.01)
 
     def test_no_return_and_box(self):
         """
         Make sure the code raises an error if packmol doesn't
         exit cleanly. Also verify the box arg works properly.
         """
-        pw = PackmolBoxGen().get_input_set(
+        # Packmol.jl (packmol>=100) gives up only after nloop loops, by default 500
+        pw = PackmolBoxGen(control_params={"nloop": 5}).get_input_set(
             molecules=[
                 {"name": "water", "number": 1000, "coords": water},
                 {"name": "ethanol", "number": 2000, "coords": ethanol},
@@ -182,7 +184,8 @@ class TestPackmolSet(MatSciTest):
         """
         start_dir = str(Path.cwd())
         # this one will not exit cleanly b/c the box is too small
-        pw = PackmolBoxGen().get_input_set(
+        # Packmol.jl (packmol>=100) gives up only after nloop loops, by default 500
+        pw = PackmolBoxGen(control_params={"nloop": 5}).get_input_set(
             molecules=[
                 {"name": "water", "number": 1000, "coords": water},
                 {"name": "ethanol", "number": 2000, "coords": ethanol},

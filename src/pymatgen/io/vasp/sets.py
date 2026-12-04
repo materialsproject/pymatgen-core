@@ -92,15 +92,22 @@ def _load_yaml_config(fname):
         fname += ".yaml"
     config = loadfn(fname)
     if "PARENT" in config:
-        parent_config = _load_yaml_config(config["PARENT"])
-        for k, v in parent_config.items():
-            if k not in config:
-                config[k] = v
-            elif isinstance(v, dict):
-                v_new = config.get(k, {})
-                v_new.update(v)
-                config[k] = v_new
+        config = _merge_config(_load_yaml_config(config["PARENT"]), config)
     return config
+
+
+def _merge_config(parent: dict, child: dict) -> dict:
+    """Merge a child YAML config onto its parent: the child's values win, and nested
+    dicts (e.g. INCAR, or INCAR.MAGMOM) are merged key by key, so a child can override
+    single entries without repeating the parent's. Neither input is mutated.
+    """
+    merged = dict(parent)
+    for key, val in child.items():
+        if isinstance(val, dict) and isinstance(parent.get(key), dict):
+            merged[key] = _merge_config(parent[key], val)
+        else:
+            merged[key] = val
+    return merged
 
 
 @dataclass
@@ -1676,6 +1683,10 @@ class MatPESStaticSet(VaspInputSet):
     MPStaticSet. However, **U values** are still based on PBE. The implicit assumption here is that
     the PBE_64 and PBE POTCARs are sufficiently similar that the U values fitted to the old PBE
     functional still applies.
+
+    Sites of Pr, Nd, Pm, Sm and Tb without an oxidation state start from the 4f spin moment of the
+    trivalent ion (2, 3, 4, 5 and 6 muB; MAGMOM in MatPESStaticSet.yaml) instead of the generic 0.6 muB, which
+    leaves a sizable fraction of these sites in trapped low-spin states.
 
     Args:
         structure (Structure): The Structure to create inputs for. If None, the input

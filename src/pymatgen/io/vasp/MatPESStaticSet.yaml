@@ -23,6 +23,15 @@ INCAR:
   SIGMA: 0.05 # change from 0.02 to 0.05, included to have some reasonable default
   LDAU: false
   LMAXMIX: 6
+  # Starting moments of Pr, Nd, Pm, Sm and Tb sites without an oxidation state: the 4f spin moment of the
+  # trivalent ion. From the generic 0.6 muB start, 13-20% of Pr-Sm sites (8% of Tb) were trapped in near-zero-moment
+  # states 0.24-0.81 eV/atom above the high-spin state in MatPES static calculations. Merged into the parent's MAGMOM.
+  MAGMOM:
+    Pr: 2
+    Nd: 3
+    Pm: 4
+    Sm: 5
+    Tb: 6
   LDAUJ:
     F:
       Co: 0
