@@ -1844,7 +1844,7 @@ def get_integer_index(
     if sum(mi != 0) == 2 and n_minus(mi) == 1 and abs(min(mi)) > max(mi):
         mi *= -1
 
-    return tuple(mi)
+    return tuple(mi.tolist())
 
 
 def get_points_in_spheres(
