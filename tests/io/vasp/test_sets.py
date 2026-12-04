@@ -54,6 +54,7 @@ from pymatgen.io.vasp.sets import (
     VaspInputGenerator,
     VaspInputSet,
     _get_ispin,
+    _merge_config,
     batch_write_input,
     get_structure_from_prev_run,
     get_valid_magmom_struct,
@@ -122,7 +123,7 @@ class TestSetChangeCheck(MatSciTest):
             "MPRelaxSet.yaml": "c9b0a519588fb3709509a9f9964632692584905e2961a0fe2e5f657561913083",
             "MITRelaxSet.yaml": "0b4bec619fa860dac648584853c3b3d5407e4148a85d0e95024fbd1dc315669d",
             "vdW_parameters.yaml": "7d2599a855533865335a313c043b6f89e03fc2633c88b6bc721723d94cc862bd",
-            "MatPESStaticSet.yaml": "a3c394c6daf5239b1a6d0460bc0fc53fc1cb8a1cb620692f1de38e16367f6eb4",
+            "MatPESStaticSet.yaml": "8206be7bf5bb75745328ffbcb80f0d07520eabb50462c8c01d5fd11203ef99ac",
             "MPAbsorptionSet.yaml": "e49cd0ab87864f1c244e9b5ceb4703243116ec1fbb8958a374ddff07f7a5625c",
             "PBE54Base.yaml": "cdffe123eca8b19354554b60a7f8de9b8776caac9e1da2bd2a0516b7bfac8634",
             "MP24RelaxSet.yaml": "f127fe2e0c7982fef9dfd95d0e77ddf03d2c2b10eb74959209b2e9a5afd55e7b",
@@ -934,6 +935,40 @@ class TestMatPESStaticSet(MatSciTest):
         if os.path.isdir(f"{FAKE_POTCAR_DIR}/POT_PAW_PBE_64"):
             # this part only runs if POTCAR files are available
             assert str(input_set.potcar[0]) == str(PotcarSingle.from_symbol_and_functional("Fe_pv", "PBE_64"))
+
+    def test_lanthanide_magmom(self):
+        # Undecorated Pr, Nd, Pm, Sm and Tb start from their 4f spin moment; Gd keeps the generic default,
+        # Fe keeps its base-set value, and MPRelaxSet is unchanged.
+        species = ["Pr", "Nd", "Pm", "Sm", "Tb", "Gd", "Fe", "O"]
+        coords = [[0.125 * idx, 0.125 * idx, 0.125 * idx] for idx in range(len(species))]
+        struct = Structure(Lattice.cubic(8), species, coords)
+        expected = {"Pr": 2, "Nd": 3, "Pm": 4, "Sm": 5, "Tb": 6, "Gd": 0.6, "Fe": 5, "O": 0.6}
+        for xc in ("PBE", "R2SCAN"):
+            input_set = MatPESStaticSet(struct, xc_functional=xc)
+            symbols = [site.specie.symbol for site in input_set.poscar.structure]
+            assert input_set.incar["MAGMOM"] == approx([expected[sym] for sym in symbols])
+        mp_set = MPRelaxSet(struct)
+        mp_symbols = [site.specie.symbol for site in mp_set.poscar.structure]
+        assert mp_set.incar["MAGMOM"][mp_symbols.index("Nd")] == approx(0.6)
+
+        # explicit settings still take precedence
+        user_set = MatPESStaticSet(struct, user_incar_settings={"MAGMOM": {"Nd": 0.5}})
+        user_symbols = [site.specie.symbol for site in user_set.poscar.structure]
+        assert user_set.incar["MAGMOM"][user_symbols.index("Nd")] == approx(0.5)
+        decorated = struct.copy()
+        decorated.replace_species({"Nd": Species("Nd", 2)})
+        dec_set = MatPESStaticSet(decorated)
+        dec_symbols = [site.specie.symbol for site in dec_set.poscar.structure]
+        assert dec_set.incar["MAGMOM"][dec_symbols.index("Nd")] == approx(3)  # no "Nd2+" key: element default
+
+    def test_merge_config(self):
+        parent = {"PARENT": "A", "INCAR": {"MAGMOM": {"Fe": 5, "Nd3+": 3}, "ISPIN": 2}, "POTCAR": {"Fe": "Fe_pv"}}
+        child = {"PARENT": "B", "INCAR": {"MAGMOM": {"Nd": 3, "Fe": 4}, "ENCUT": 680}}
+        merged = _merge_config(parent, child)
+        assert merged["PARENT"] == "B"
+        assert merged["INCAR"] == {"MAGMOM": {"Fe": 4, "Nd3+": 3, "Nd": 3}, "ISPIN": 2, "ENCUT": 680}
+        assert merged["POTCAR"] == {"Fe": "Fe_pv"}
+        assert parent["INCAR"]["MAGMOM"] == {"Fe": 5, "Nd3+": 3}  # inputs are not mutated
 
     def test_with_prev_incar(self):
         default_prev = MatPESStaticSet(structure=self.struct, prev_incar=self.prev_incar)

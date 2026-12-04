@@ -340,6 +340,7 @@ class JDFTXOutputs:
 
 _jof_atr_from_last_slice = (
     "prefix",
+    "run_config",
     "jstrucs",
     "xc_func",
     "lattice_initial",
@@ -473,6 +474,7 @@ class JDFTXOutfile(_OutputMSONable):
             outputs to the same out file. More than one slice may correspond to restarted calculations, geom + single
             point calculations, or optimizations done with 3rd-party wrappers like ASE.
         prefix (str): The prefix of the most recent JDFTx call.
+        run_config (dict): The run configuration of the most recent JDFTx call (see JDFTXOutfileSlice).
         jstrucs (JOutStructures): The JOutStructures object from the most recent JDFTx call. This object contains a
             series of JOutStructure objects in its 'slices' attribute, each corresponding to a single structure
             (multiple iff performing a geometric optimization) as well as convergence data for the structures as a
@@ -605,6 +607,7 @@ class JDFTXOutfile(_OutputMSONable):
     slices: list[JDFTXOutfileSlice | None] = field(default_factory=list)
     skim_levels: list[str] | None = None
     prefix: str = field(init=False)
+    run_config: dict[str, Any] = field(init=False)
     jstrucs: JOutStructures = field(init=False)
     xc_func: str = field(init=False)
     lattice_initial: np.ndarray = field(init=False)
