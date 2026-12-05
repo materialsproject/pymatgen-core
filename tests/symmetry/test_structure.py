@@ -63,3 +63,28 @@ class TestSymmetrizedStructure(MatSciTest):
     def test_find_equivalent_sites(self):
         site = self.symm_structure.sites[0]
         assert self.symm_structure.find_equivalent_sites(site) == self.symm_structure.sites
+
+    def test_reduced_sorted_interpolate_return_structure(self):
+        rocksalt = Structure.from_spacegroup("Fm-3m", Lattice.cubic(5.64), ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]])
+        symm_rocksalt = SpacegroupAnalyzer(rocksalt).get_symmetrized_structure()
+
+        # Conventional Fm-3m cell reduces to primitive Niggli cell (GH #332)
+        reduced = symm_rocksalt.get_reduced_structure()
+        assert type(reduced) is Structure
+        assert len(reduced) == 8
+        assert reduced.lattice == rocksalt.lattice.get_niggli_reduced_lattice()
+
+        # Already-reduced SymmetrizedStructure also returns a plain Structure consistently
+        symm_prim = SpacegroupAnalyzer(rocksalt.get_primitive_structure()).get_symmetrized_structure()
+        reduced_prim = symm_prim.get_reduced_structure()
+        assert type(reduced_prim) is Structure
+
+        sorted_struct = symm_rocksalt.get_sorted_structure(reverse=True)
+        assert type(sorted_struct) is Structure
+        assert [s.specie.symbol for s in sorted_struct[:4]] == ["Cl"] * 4
+
+        end = rocksalt.copy()
+        end.translate_sites([0], [0.05, 0, 0])
+        images = symm_rocksalt.interpolate(end, nimages=2)
+        assert len(images) == 3
+        assert all(type(img) is Structure for img in images)
