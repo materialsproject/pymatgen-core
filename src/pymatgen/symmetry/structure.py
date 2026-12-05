@@ -11,8 +11,8 @@ from tabulate import tabulate
 from pymatgen.core.structure import FileFormats, PeriodicSite, Structure
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
-    from typing import Any, Self
+    from collections.abc import Callable, Iterable, Sequence
+    from typing import Any, Literal, Self
 
     from numpy.typing import ArrayLike
 
@@ -110,6 +110,45 @@ class SymmetrizedStructure(Structure):
             spacegroup=self.spacegroup,
             equivalent_positions=self.site_labels,
             wyckoff_letters=self.wyckoff_letters,
+        )
+
+    def _as_structure(self) -> Structure:
+        """Convert to a plain Structure preserving charge, labels, and properties."""
+        return Structure(
+            self._lattice,
+            self.species_and_occu,
+            self.frac_coords,
+            charge=self._charge,
+            site_properties=self.site_properties,
+            labels=self.labels,
+            properties=dict(self.properties),
+        )
+
+    def get_reduced_structure(self, reduction_algo: Literal["niggli", "LLL"] = "niggli") -> Structure:
+        """Get a reduced plain Structure (symmetry operations refer to the original cell)."""
+        return self._as_structure().get_reduced_structure(reduction_algo=reduction_algo)
+
+    def get_sorted_structure(self, key: Callable | None = None, reverse: bool = False) -> Structure:
+        """Get a sorted plain Structure (equivalent indices refer to the original site order)."""
+        return self._as_structure().get_sorted_structure(key=key, reverse=reverse)
+
+    def interpolate(
+        self,
+        end_structure: Structure | IStructure,
+        nimages: int | Iterable = 10,
+        interpolate_lattices: bool = False,
+        pbc: bool = True,
+        autosort_tol: float = 0,
+        end_amplitude: float = 1,
+    ) -> list[Structure]:
+        """Interpolate between this structure and end_structure as plain Structures."""
+        return self._as_structure().interpolate(
+            end_structure=end_structure,
+            nimages=nimages,
+            interpolate_lattices=interpolate_lattices,
+            pbc=pbc,
+            autosort_tol=autosort_tol,
+            end_amplitude=end_amplitude,
         )
 
     def find_equivalent_sites(self, site: PeriodicSite) -> list[PeriodicSite]:
