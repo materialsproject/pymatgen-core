@@ -3338,7 +3338,7 @@ class LocalStructOrderParams:
                                     qsp_theta[idx][j][kc] += gaussthetak[idx]
                                     norms[idx][j][kc] += 1
 
-                            elif typ == "bcc" and j < k:
+                            elif typ == "bcc":
                                 if (param := self._params[idx]) is not None and thetak >= param["min_SPP"]:
                                     tmp = param["IGW_SPP"] * (thetak * ipi - 1.0)
                                     qsp_theta[idx][j][kc] += param["w_SPP"] * math.exp(-0.5 * tmp * tmp)
@@ -3445,7 +3445,7 @@ class LocalStructOrderParams:
                                                 qsp_theta[idx][j][kc] += tmp * math.exp(-0.5 * tmp2 * tmp2)
                                                 norms[idx][j][kc] += 1
 
-                                        elif typ == "bcc" and j < k:
+                                        elif typ == "bcc":
                                             if (param := self._params[idx]) is not None and thetak < param["min_SPP"]:
                                                 fac = 1 if thetak > piover2 else -1
                                                 tmp = (thetam - piover2) / math.asin(1 / 3)
@@ -3565,7 +3565,7 @@ class LocalStructOrderParams:
                     for j in range(n_neighbors):
                         ops[idx] += sum(qsp_theta[idx][j])
                     if n_neighbors > 3:
-                        ops[idx] /= float(0.5 * float(n_neighbors * (6 + (n_neighbors - 2) * (n_neighbors - 3))))  # type: ignore[operator]
+                        ops[idx] /= float(n_neighbors * (6 + (n_neighbors - 2) * (n_neighbors - 3)))  # type: ignore[operator]
                     else:
                         ops[idx] = None
 
