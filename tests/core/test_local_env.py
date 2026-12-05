@@ -1860,6 +1860,22 @@ class TestLocalStructOrderParamsExtra:
         assert lsop.get_order_parameters(nacl, 0, target_spec=target_spec) == approx([6.0])
         assert lsop.get_order_parameters(nacl, 0, target_spec="Na+" if oxidized else "Na") == approx([0.0])
 
+    def test_bcc_independent_of_neighbor_order(self):
+        rng = np.random.default_rng(seed=0)
+        cube = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], dtype=float)
+        lsop = LocalStructOrderParams(["bcc"])
+
+        ideal_struct = Structure(Lattice.cubic(30), ["Fe"] * 9, np.vstack([[0, 0, 0], cube]), coords_are_cartesian=True)
+        assert lsop.get_order_parameters(ideal_struct, 0, indices_neighs=list(range(1, 9))) == approx([1.0])
+
+        bonds = cube + rng.normal(scale=0.05, size=cube.shape)
+        vals = []
+        for order in (range(8), [7, 6, 5, 4, 3, 2, 1, 0], [0, 7, 1, 6, 2, 5, 3, 4], [3, 1, 4, 0, 7, 2, 6, 5]):
+            coords = np.vstack([[0, 0, 0], bonds[list(order)]])
+            struct = Structure(Lattice.cubic(30), ["Fe"] * 9, coords, coords_are_cartesian=True)
+            vals.append(lsop.get_order_parameters(struct, 0, indices_neighs=list(range(1, 9)))[0])
+        assert vals[1:] == approx([vals[0]] * 3)
+
 
 class TestEconNNExtra:
     def test_fictive_radius_without_oxidation_states(self, nacl):
