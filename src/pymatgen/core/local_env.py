@@ -3565,6 +3565,7 @@ class LocalStructOrderParams:
                     for j in range(n_neighbors):
                         ops[idx] += sum(qsp_theta[idx][j])
                     if n_neighbors > 3:
+                        # sum over ordered pairs j != k (2x the previous j < k half-sum)
                         ops[idx] /= float(n_neighbors * (6 + (n_neighbors - 2) * (n_neighbors - 3)))  # type: ignore[operator]
                     else:
                         ops[idx] = None

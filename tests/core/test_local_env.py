@@ -1861,6 +1861,7 @@ class TestLocalStructOrderParamsExtra:
         assert lsop.get_order_parameters(nacl, 0, target_spec="Na+" if oxidized else "Na") == approx([0.0])
 
     def test_bcc_independent_of_neighbor_order(self):
+        """Regression test for materialsproject/pymatgen#4800."""
         rng = np.random.default_rng(seed=0)
         cube = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], dtype=float)
         lsop = LocalStructOrderParams(["bcc"])
