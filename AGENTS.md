@@ -22,7 +22,7 @@ uv run pytest tests           # run full test suite (pytest-xdist auto-parallel 
 uv run pytest tests/core/test_structure.py::TestStructure::test_init   # single test
 uv run pytest tests/core -k "lattice"   # subset by keyword
 uv run ruff check . && uv run ruff format --check .   # lint (matches CI)
-uv run mypy -p pymatgen        # type check
+uv run --isolated --locked ty check  # type check with the same dependencies as CI
 uv run pyright src             # secondary type check (CI runs this on src only)
 uv run pre-commit run --all-files
 ```
@@ -30,7 +30,7 @@ uv run pre-commit run --all-files
 Build and changelog helpers live in `tasks.py` (pyinvoke):
 
 ```sh
-uv run invoke lint             # ruff + mypy + ruff format
+uv run invoke lint             # ruff + ty + ruff format
 uv run invoke update-changelog # generate CHANGES.md from PRs (uses OPENAPI_KEY for GPT summarization)
 ```
 
@@ -97,7 +97,7 @@ Conventions enforced across the codebase:
 - Ruff config in `pyproject.toml` is **`select = ["ALL"]`** with a long ignore list. Don't fight the included rules (especially `D` pydocstyle Google convention, `I` import sorting). The required `from __future__ import annotations` import is enforced by `isort.required-imports`.
 - Line length 120.
 - Tests, `src/pymatgen/analysis/*`, `src/pymatgen/io/*`, and `dev_scripts/*` have relaxed docstring rules (see `tool.ruff.lint.per-file-ignores`).
-- `mypy` excludes `src/pymatgen/io/cp2k` and `src/pymatgen/io/lammps` — don't waste time chasing type errors there.
+- `ty` checks `src/`, excluding `src/pymatgen/io/cp2k` and `src/pymatgen/io/lammps`. Run it in an isolated environment: bare `ty check` can pick up optional packages in `.venv` and report diagnostics not in the CI baseline. Fix new diagnostics rather than adding them to `ty-baseline.json`. After fixing existing diagnostics, refresh the baseline with `uv run --isolated --locked ty check --update-baseline`.
 - Pre-commit hooks include `codespell` (with a curated `ignore-words-list` for materials-science false positives like `Nd`, `Te`, `CoO`) and `cython-lint` for `.pyx` files.
 
 ## Versioning & release
