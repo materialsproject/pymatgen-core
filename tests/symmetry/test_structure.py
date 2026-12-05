@@ -68,16 +68,21 @@ class TestSymmetrizedStructure(MatSciTest):
         rocksalt = Structure.from_spacegroup("Fm-3m", Lattice.cubic(5.64), ["Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5]])
         symm_rocksalt = SpacegroupAnalyzer(rocksalt).get_symmetrized_structure()
 
-        # Conventional Fm-3m cell reduces to primitive Niggli cell (GH #332)
+        # Non-reduced sheared lattice (b' = a + b) exercises the reduced_latt != self.lattice
+        # constructor path that previously raised TypeError in GH #332.
+        sheared = rocksalt.copy()
+        sheared.make_supercell([[1, 0, 0], [1, 1, 0], [0, 0, 1]])
+        symm_sheared = SpacegroupAnalyzer(sheared).get_symmetrized_structure()
+        assert symm_sheared.lattice != symm_sheared.lattice.get_niggli_reduced_lattice()
+        reduced_sheared = symm_sheared.get_reduced_structure()
+        assert type(reduced_sheared) is Structure
+        assert reduced_sheared.lattice == symm_sheared.lattice.get_niggli_reduced_lattice()
+
+        # Already Niggli-reduced cubic Fm-3m cell also returns a plain Structure consistently.
         reduced = symm_rocksalt.get_reduced_structure()
         assert type(reduced) is Structure
         assert len(reduced) == 8
         assert reduced.lattice == rocksalt.lattice.get_niggli_reduced_lattice()
-
-        # Already-reduced SymmetrizedStructure also returns a plain Structure consistently
-        symm_prim = SpacegroupAnalyzer(rocksalt.get_primitive_structure()).get_symmetrized_structure()
-        reduced_prim = symm_prim.get_reduced_structure()
-        assert type(reduced_prim) is Structure
 
         sorted_struct = symm_rocksalt.get_sorted_structure(reverse=True)
         assert type(sorted_struct) is Structure

@@ -125,11 +125,11 @@ class SymmetrizedStructure(Structure):
         )
 
     def get_reduced_structure(self, reduction_algo: Literal["niggli", "LLL"] = "niggli") -> Structure:
-        """Get a reduced plain Structure (symmetry operations refer to the original cell)."""
+        """Return a reduced plain Structure; symmetry data would be stale for the reduced cell."""
         return self._as_structure().get_reduced_structure(reduction_algo=reduction_algo)
 
     def get_sorted_structure(self, key: Callable | None = None, reverse: bool = False) -> Structure:
-        """Get a sorted plain Structure (equivalent indices refer to the original site order)."""
+        """Return a sorted plain Structure; equivalent indices would be stale after reordering."""
         return self._as_structure().get_sorted_structure(key=key, reverse=reverse)
 
     def interpolate(
@@ -141,7 +141,7 @@ class SymmetrizedStructure(Structure):
         autosort_tol: float = 0,
         end_amplitude: float = 1,
     ) -> list[Structure]:
-        """Interpolate between this structure and end_structure as plain Structures."""
+        """Return interpolated plain Structures; symmetry data would be stale along the path."""
         return self._as_structure().interpolate(
             end_structure=end_structure,
             nimages=nimages,
