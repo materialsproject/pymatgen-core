@@ -35,6 +35,154 @@ removal PR must reference the deprecation.
 
 ## Recent Breaking Changes
 
+### v2026.12.3
+
+* [breaking] Return short HM symbols for standard monoclinic space groups by @shyuep in [#303](https://github.com/materialsproject/pymatgen-core/pull/303)
+
+  `SpaceGroup.symbol` for standard monoclinic space groups (numbers 3–15) now returns the short Hermann–Mauguin symbol instead of the full one, e.g. `P121` becomes `P2` and `P12_1/c1` becomes `P2_1/c`. Use `SpaceGroup.full_symbol` when the long standard notation is required. Explicit non-standard axis settings such as `P112` and `P211` are unchanged. `str()`, `repr()`, `to_latex_string()` and `to_unicode_string()` follow the new symbol. `sg_symbol_from_int_number()` still returns the full symbol.
+
+  `SpaceGroup` now compares and hashes by its tabulated setting instead of by object identity. Groups built from different spellings of the same setting (short, full or `from_int_number`) are now equal. Code that relied on `SpaceGroup("P2_1/c") != SpaceGroup("P12_1/c1")` must be updated.
+
+* [breaking] Turn the film over by a rotation in Interface.from_slabs by @shyuep in [#297](https://github.com/materialsproject/pymatgen-core/pull/297)
+
+  `Interface.from_slabs` (and so `CoherentInterfaceBuilder.get_interfaces`) now gives different structures than before:
+
+  - **Film placement.** When the film and substrate cells have the same handedness, which includes every pair of `SlabGenerator` slabs, the film's in-plane positions change. The film is now turned over by a C2 rotation instead of being mirrored. For achiral films both results are valid interfaces, but they are generally not identical structures. **Interfaces made from chiral films with earlier versions were the wrong enantiomer** and should be regenerated.
+  - **Left-handed substrate cells.** The interface cell is now the substrate's `(a, -b, c)` with γ → 180° − γ, instead of `(a, b, -c)`. The stored `in_plane_offset` is `(x, -y)` for a passed `(x, y)`, which is the same physical shift.
+  - **`in_plane_offset` is now applied.** Before, `from_slabs(in_plane_offset=...)` stored the offset without shifting the film. Code that worked around this, for example by setting `iface.in_plane_offset` after construction, would now apply the shift twice. Pass the offset to `from_slabs` only.
+
+  Migration: regenerate any stored reference interfaces, especially those with chiral films. No signatures or return types change.
+
+* [breaking] Set up openbabel forcefield on the target molecule in BabelMolAdaptor conformer searches by @shyuep in [#309](https://github.com/materialsproject/pymatgen-core/pull/309)
+
+  - `BabelMolAdaptor.rotor_conformer` and `BabelMolAdaptor.confab_conformers` now raise `ValueError` when the requested forcefield cannot be set up for the molecule (e.g. missing MMFF94 atom types). Previously they silently ran the search on a different molecule, or did nothing. To migrate, catch `ValueError` or pick a forcefield that supports the molecule (e.g. `forcefield="uff"`).
+  - `confab_conformers` with an unsupported `forcefield` now emits a `UserWarning` (as `rotor_conformer` already did) instead of a `logger.warning`.
+  - `confab_conformers(freeze_atoms=[...])` now actually freezes the listed atoms (1-based indices); previously the argument had no effect.
+
+* [breaking] JDFTx IO Module Overhaul pt 1 - independent input tag fixes by @benrich37 in [#319](https://github.com/materialsproject/pymatgen-core/pull/319)
+
+  All of these are in `pymatgen.io.jdftx`.
+
+  Changed `JDFTXInfile` values:
+
+  - Int/float types now follow JDFTx. These are now floats: `electric-field`/`perturb-electric-field` `Ex`/`Ey`/`Ez`, `latt-scale` `s0`-`s2`, `perturb-incommensurate-wavefunctions` `EcutOld`. These are now ints: `quad_nBeta`/`quad_nAlpha`/`quad_nGamma`, `electron-scattering` `computeRange` `iqStart`/`iqStop`, `density-of-states` `Slice`/`AtomSlice` `i0`-`i2` (written as `4` instead of `4.0`). Files with the old forms still read.
+  - `rhoExternal` `includeSelfEnergy` is a bool (`yes`/`no`).
+  - `perturb-minimize` `algorithm` takes `CG|MINRES`. `CGIMINRES`, which JDFTx doesn't have, now raises.
+  - String options given in another case are accepted (they raised) and stored in JDFTx's spelling.
+
+  Changed `JDFTXInfile` behavior:
+
+  - The subtags of `MultiformatTag`s such as `fluid-solvent` are now checked against their bounds, so reading an input with ie `epsInf 0.5` or `quad_nBeta 0` raises `ValueError`, as out-of-bounds values of other tags already do. Pass `validate_value_boundaries=False` to read such files anyway. (`misc_fixes_A` turns these errors into warnings.)
+
+* [breaking] JDFTx IO Module Overhaul pt 2 - input tags, `JDFTXInfile` and `JDFTXStructure` by @benrich37 in [#320](https://github.com/materialsproject/pymatgen-core/pull/320)
+
+  All of these are in `pymatgen.io.jdftx`.
+
+  Removed:
+
+  - `generic_tags.InitMagMomTag`. `initial-magnetic-moments` is now a `TagContainer`, so its value is a dict (`{"species-values": [{"species-id": "Fe", "values": [...]}, ...]}`) instead of a string.
+
+  Changed `JDFTXInfile` values (old forms that still work are noted):
+
+  - `density-of-states` is a list of single-key dicts in order (`[{"Etol": 1e-6}, {"Complete": True}, {"Total": True}, {"Orbital": {...}}]`) instead of a dict. The old dict form (including old serialized `JDFTXInfile`s) is still accepted and read in dict order.
+  - `elec-n-bands` is a dict (`{"n": 14}`, optionally with `"multiplier"`) instead of an int. Setting an int still works.
+  - The fluid component `representation` subtag is a string (`"MuEps"`, `"Pomega"` or `"PsiAlpha"`).
+  - Int/float types now follow JDFTx. `ion` `moveScale` is now a float, and ion lines are written with it (`1.0` instead of `1`). `pcm-params` `lMax` and `ionic-dynamics` `chainLengthT`/`chainLengthP` are now ints. Files with the old forms still read.
+  - `fluid-site-params` is written and read in JDFTx's syntax (`fluid-site-params <component> <siteName> <key> <value> ...`). The old pymatgen form (`component H2O siteName O ...`), which JDFTx doesn't accept, now raises. The dict keys are unchanged.
+  - `thermostat-velocity` and `barostat-velocity` are `{"v": [...]}` with any number of values, instead of `{"v1": ..., "v2": ..., ...}`. Setting the old form still works.
+
+  Changed `JDFTXInfile` behavior:
+
+  - Reading an input with an out-of-bounds value (`from_file`, `from_str`, `from_dict`, `read_line`) gives a warning instead of raising `ValueError`. The value is kept, and left out when the input is written. The check now also covers the new bounds (ie `epsBulk 1`, `rhoMin 0`). For the error, call `validate_boundaries()` on the result. Pass `validate_value_boundaries=False` to skip the check.
+  - `include` splices the included file in place instead of updating the main file with it. A non-repeatable tag set in both files raises `ValueError`, and so does a cyclic include. A missing include file gives a warning instead of raising.
+  - `hyb-HSE06` is accepted with a `JDFTXOptionWarning` instead of being rejected.
+  - `TagContainer.write` writes subtags in definition order, so written lines can differ in subtag order from before.
+  - Structural tags are written with 15 decimals (was 12).
+  - `jif1 + jif2` validates its result, and `copy()` is now a deep copy instead of shallow.
+
+  Changed `JDFTXStructure` and structures built from inputs:
+
+  - Velocities are Cartesian Å/fs (they were kept as given in the `ion` line). Serialized `JDFTXStructure` dicts made before this change hold velocities as given in the `ion` line, so `from_dict` leaves them out of such a dict (as it did before) and now warns about it. Re-create them from the original files to keep the velocities.
+  - Named lattices (`lattice Cubic|Tetragonal|Orthorhombic|Hexagonal|Rhombohedral|Monoclinic|Triclinic ...`) are converted from bohr to Å (the lengths were used as Å), `latt-scale` is applied to them, and they are oriented like JDFTx (first vector along x). Lattice matrices and Cartesian coordinates from such inputs change.
+  - Constraints in `ion` lines are read (they were dropped) and kept, with velocities, as site properties of the structure when they form regular arrays (ie constraints on only some ions stay attributes of the `JDFTXStructure`). Constraint vectors are Cartesian. Pass `fill_site_properties=False` to leave these site properties out.
+  - Structures built from inputs get a `movescale` site property next to `selective_dynamics` (also with `fill_site_properties=False`), and `JDFTXStructure.selective_dynamics` is a list of per-direction booleans (`[[True, True, True], ...]`) instead of one 0/1 value per site.
+  - Selective dynamics that fix only some directions of a site (ie `[True, True, False]` from a POSCAR slab) raise `NotImplementedError` in `JDFTXStructure` and `JDFTXInfile.from_structure` (such sites were frozen without a warning). Pass `selective_dynamics` or `movescale` that fix or free each site entirely; a `Linear` or `Planar` constraint (`constraint_types`/`constraint_vectors`) can limit the directions a free site moves in.
+  - A negative `moveScale` raises `ValueError` (JDFTx rejects it too).
+  - `JDFTXStructure` keeps the site properties of the structure it is given (it kept only `selective_dynamics`).
+  - `sort_structure=True` sorts the sites into JDFTx's order (grouped by species name, in the order the species first appear) instead of by electronegativity, so the site order it gives changes (ie `O`, `H`, `O` gives `O`, `O`, `H`, was `H`, `O`, `O`). Each site's `moveScale`, velocity and constraint now move with it (they stayed in the unsorted order). For the old order, sort the structure with `get_sorted_structure()` yourself instead of passing `sort_structure=True`.
+  - `ion` species names that aren't element symbols (ie `Fe1`, or `fe`) now parse, and structures get a `jdftx_species` site property when a name isn't its element symbol.
+  - Lattices built from input files are C-ordered, so Cartesian coordinates can differ from before in the last digit.
+
+  Changed stored data:
+
+  - Code that queries stored atomate2 task documents will see `calc_inputs.jdftxinfile` `elec-n-bands` as `{"n": 14}` and `initial-magnetic-moments` as `{"species-values": [...]}`, and `selective_dynamics` and `movescale` on input structures.
+
+* [breaking] JDFTx IO Module Overhaul pt 3 - remove `jminsettings` by @benrich37 in [#321](https://github.com/materialsproject/pymatgen-core/pull/321)
+
+  All of these are in `pymatgen.io.jdftx`.
+
+  Removed:
+
+  - The `jminsettings` module (`JMinSettings`, `JMinSettingsElectronic`, `JMinSettingsFluid`, `JMinSettingsLattice`, `JMinSettingsIonic`) and the `jsettings_*` attributes of `JDFTXOutfile`/`JDFTXOutfileSlice`. They were always `None`. Read the minimizer settings from `outfile.infile["electronic-minimize"]` (or `"fluid-minimize"`, `"lattice-minimize"`, `"ionic-minimize"`).
+  - With the attributes, the `jsettings_*` keys are gone from `as_dict()` of both classes, and `JDFTXOutfileSlice` no longer takes them as constructor arguments.
+
+* [breaking] JDFTx IO Module Overhaul pt 4 - out file parsing bug fixes and speedups, and restart fidelity by @benrich37 in [#322](https://github.com/materialsproject/pymatgen-core/pull/322)
+
+  All of these are in `pymatgen.io.jdftx`.
+
+  Removed:
+
+  - The `emin_flag` and `line_types` attributes of `JOutStructure`.
+
+  Changed outputs:
+
+  - `JDFTXOutfile.from_file`/`from_calc_dir`: `none_slice_on_error` defaults to `True` (was `None`, where only the last slice could raise), and slices that fail are dropped (`pop_none_slices=True`), so `slices` no longer holds `None`. Each dropped slice gives a warning, and a file in which no slice parses raises `ValueError`. Pass `none_slice_on_error=False` to make failures raise.
+  - A command in the echoed input that can't be read, and a geometry step that can't be parsed, are skipped with a warning instead of making the out file fail to parse (a last step that is cut short is skipped without one).
+  - Velocities are Cartesian Å/fs and constraint vectors Cartesian (both were kept as printed). `HyperPlane` constraint vectors are always a list with one vector per hyperplane, with one group name each (a single hyperplane gave a bare vector and no group name).
+  - Forces printed in contravariant coordinates are converted as such, and forces in unrecognized coordinates give a warning and aren't stored.
+  - Per-step structures have no all-None site properties (`velocities`, `constraint_types`, `constraint_vectors`, `group_names`), and `thermostat_velocity` is no longer in each step's `properties` (it is an attribute of the step and of the objects above it).
+  - Out files without Lowdin blocks give every geometry step (they gave only the last).
+  - eigStats printed as `unavailable` are `None`, and so are the dependent `homo_filling`/`lumo_filling`/`is_metal`. The `JDFTXOutfile` eigStats annotations are now `float | None` / `bool | None`.
+  - `nbands` comes from the `nBands:` line. It is `None` with a warning if neither that nor `elec-n-bands` is present.
+  - SCF runs have `eopt_type` "SCF".
+  - `trajectory` (`JDFTXOutfile`, `JDFTXOutfileSlice`) and `JOutStructure.structure` are read-only properties, built on first use.
+
+  Changed serialized outputs (`as_dict`):
+
+  - `as_dict` of `JDFTXOutfile` and `JDFTXOutfileSlice` stores no trajectory (it was under `trajectory`). Use `.trajectory` after loading.
+  - Code that queries stored atomate2 task documents will also see: no None-valued site properties (velocities, group names, constraints) and no `thermostat_velocity` frame property; and no `trajectory` in `parameters`.
+
+* [breaking] JDFTx IO Module Overhaul pt 5 - Round-trip serialization of parsed outputs by @benrich37 in [#323](https://github.com/materialsproject/pymatgen-core/pull/323)
+
+  All of these are in `pymatgen.io.jdftx`.
+
+  **atomate2:** atomate2's JDFTx workflows need the atomate2 change (https://github.com/materialsproject/atomate2/pull/1659), which drops the top-level `@module`/`@class` keys from `CalculationOutput.parameters`. Without it, any flow that passes an atomate2 JDFTx job's output to a later job fails in pydantic validation. Reading stored task documents without decoding them still works.
+
+  Changed serialized outputs (`as_dict`):
+
+  - `JElStep`, `JElSteps`, `JOutStructures`, `JDFTXOutfileSlice` and `JDFTXOutfile` dicts have `@module`/`@class` and decode back to their classes with `MontyDecoder`/`loadfn`. Numpy arrays are monty array dicts.
+  - `JOutStructure.as_dict()` is a `Structure` dict (`lattice`, `sites`, ...) plus the step data, instead of its internal attributes (`_lattice`, `_sites`, ...).
+  - Complex vibrational frequencies are stored as `[real, imag]`.
+
+  Changed outputs:
+
+  - Lattices read from out-file steps are C-ordered, so Cartesian coordinates can differ from before in the last digit.
+
+* [breaking] JDFTx IO Module Overhaul pt 6 - repeatable input tags by @benrich37 in [#324](https://github.com/materialsproject/pymatgen-core/pull/324)
+
+  All of these are in `pymatgen.io.jdftx`.
+
+  **atomate2:** two atomate2 tests index `["fluid-cation"]` as a dict and need the atomate2 change (https://github.com/materialsproject/atomate2/pull/1659), since the tag's value is now a list. atomate2's own code is not affected.
+
+  Changed `JDFTXInfile` values:
+
+  - `tau-core`, `fluid-cation`, `fluid-anion`, `dump-Eresolved-density`, `elec-ex-corr-compare` and `dump-fermi-density` can repeat, so their values are lists even for one line (`jif["fluid-cation"]` was a dict and is now `[dict]`). Setting a single value still works. `jif1 + jif2` now appends these instead of replacing them.
+
+* [breaking] MatPESStaticSet: start Pr, Nd, Pm, Sm and Tb from their 4f spin moment by @TiigerChayaphol in [#334](https://github.com/materialsproject/pymatgen-core/pull/334)
+
+  `MatPESStaticSet` and `MatPESRelaxSet` now start undecorated Pr, Nd, Pm, Sm and Tb sites at 2, 3, 4, 5 and 6 μB instead of 0.6 μB. To reproduce the previous inputs, pass `user_incar_settings={"MAGMOM": {"Pr": 0.6, "Nd": 0.6, "Pm": 0.6, "Sm": 0.6, "Tb": 0.6}}`.
+
+
 ### v2026.10.30
 
 * [breaking] Default Structure.relax/calculate/calc_property to TensorNet-PES-MatPES-r2SCAN-2025.2 by @shyuep in [#260](https://github.com/materialsproject/pymatgen-core/pull/260)

@@ -12,7 +12,7 @@ default_stages: [pre-commit]
 
 ci:
   autoupdate_schedule: monthly
-  skip: [mypy]
+  skip: [ty]
   autofix_commit_msg: pre-commit auto-fixes
   autoupdate_commit_msg: pre-commit autoupdate
 
@@ -38,20 +38,15 @@ repos:
       - id: end-of-file-fixer
       - id: trailing-whitespace
 
-  - repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v2.3.0
+  - repo: local
     hooks:
-      - id: mypy
-        # Run mypy on the whole package once per hook invocation rather
-        # than letting pre-commit pass the staged-file list. With src/
-        # layout, passing individual files makes mypy resolve them under
-        # both ``pymatgen.<sub>`` and bare ``<sub>``, which then errors
-        # with "Source file found twice under different module names".
+      - id: ty
+        name: ty
+        # Keep optional packages in the local .venv out of the CI baseline check.
+        entry: uv run --isolated --locked ty check
+        language: system
         pass_filenames: false
-        args: [-p, pymatgen]
-        # ``exclude`` is unused when pass_filenames=false but kept here
-        # to document intent — examples/ and tests/ stay out of scope.
-        exclude: ^(examples|tests)/
+        files: ^(src/.*\.(pyi?|pyx)|pyproject\.toml|uv\.lock|ty-baseline\.json)$
 
   - repo: https://github.com/codespell-project/codespell
     rev: v2.4.3
