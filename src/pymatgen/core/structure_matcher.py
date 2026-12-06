@@ -438,13 +438,16 @@ class StructureMatcher(MSONable):
                 Default is 0.3.
             angle_tol (float): Angle tolerance in degrees. Default is 5 degrees.
             primitive_cell (bool): If true: input structures will be reduced to
-                primitive cells prior to matching. Default to True.
+                primitive cells prior to matching. Default is True. Primitive
+                reduction uses the tolerance of :meth:`Structure.get_primitive_structure`
+                independently of the matching tolerances.
             scale (bool): Input structures are scaled to equivalent volume if
                true; For exact matching, set to False.
             attempt_supercell (bool): If set to True and number of sites in
                 cells differ after a primitive cell reduction (divisible by an
                 integer) attempts to generate a supercell transformation of the
                 smaller cell which is equivalent to the larger structure.
+                Enable this when a perturbed supercell may remain unreduced.
             allow_subset (bool): Allow one structure to match to the subset of
                 another structure. Eg. Matching of an ordered structure onto a
                 disordered one, or matching a delithiated to a lithiated
