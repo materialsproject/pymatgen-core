@@ -4,7 +4,7 @@ creating file
 *************** JDFTx 1.7.0 (git hash 19647f2f) ***************
 
 Start date and time: Sat Jul  4 01:25:43 2026
-Executable "/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/libjdftx_gpu.so" with empty command-line (run with -h or --help for command-line options).
+Executable "/path/to/JDFTx/build-gpu/libjdftx_gpu.so" with empty command-line (run with -h or --help for command-line options).
 Running on hosts (process indices):  nid002889 (0-3)
 Divided in process groups (process indices):  0 (0)  1 (1)  2 (2)  3 (3)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -272,7 +272,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0.397384
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV/c_pbe.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV/c_pbe.uspp':
   Title: C.  Created by USPP 7.3.6 on 3-2-2014
   Reference state energy: -5.406344.  4 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.504890
@@ -291,7 +291,7 @@ Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
   Core radius for overlap checks: 1.30 bohrs.
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV/n_pbe.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV/n_pbe.uspp':
   Title: N.  Created by USPP 7.3.6 on 3-2-2014
   Reference state energy: -9.763716.  5 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.681964
@@ -310,7 +310,7 @@ Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
   Core radius for overlap checks: 1.20 bohrs.
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV/mn_pbe.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV/mn_pbe.uspp':
   Title: Mn.  Created by USPP 7.3.6 on 16-6-15
   Reference state energy: -105.136484.  15 valence electrons in orbitals:
     |300>  occupation: 2  eigenvalue: -3.300080
@@ -334,7 +334,7 @@ Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
   Core radius for overlap checks: 1.70 bohrs.
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV/o_pbe.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV/o_pbe.uspp':
   Title: O.  Created by USPP 7.3.6 on 3-2-2014
   Reference state energy: -15.894388.  6 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.878823
@@ -354,7 +354,7 @@ Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
   Core radius for overlap checks: 1.25 bohrs.
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV/h_pbe.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV/h_pbe.uspp':
   Title: H.  Created by USPP 7.3.6 on 2-4-15
   Reference state energy: -0.458849.  1 valence electrons in orbitals:
     |100>  occupation: 1  eigenvalue: -0.238595

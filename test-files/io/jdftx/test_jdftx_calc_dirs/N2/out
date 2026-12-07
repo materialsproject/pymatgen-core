@@ -2,7 +2,7 @@
 *************** JDFTx 1.7.0 (git hash 7d4d6a67) ***************
 
 Start date and time: Sun Nov 12 19:52:02 2023
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid003073 (0-3)
 Divided in process groups (process indices):  0 (0)  1 (1)  2 (2)  3 (3)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -199,7 +199,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0.397384
 
-Reading pseudopotential file '/global/u2/r/ravish/Project-BEAST/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/n_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/n_pbe_v1.uspp':
   Title: N.  Created by USPP 7.3.6 on 3-2-2014
   Reference state energy: -9.763716.  5 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.681964

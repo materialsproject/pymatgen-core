@@ -333,8 +333,8 @@ nolowdin_latmin_outfile_path = ex_out_files_dir / Path("nolowdin_latmin.out")
 # First three steps of a geometry optimization run through pyjdftx, where ASE moves the ions ("ionic-minimize
 # nIterations 0"), so no step has an "IonicMinimize: Iter:" line (MnN4 site with OH and NO3 in LinearPCM, Perlmutter)
 pyjdftx_ionmin_outfile_path = ex_out_files_dir / Path("pyjdftx_ionmin.out")
-# First 18 steps of a pyjdftx optimization where ASE also changes the cell, from step 16 on, while the input has no
-# lattice minimization (3 H2O, Perlmutter)
+# A pyjdftx optimization where ASE also changes the cell, while the input has no lattice minimization (3 H2O,
+# Perlmutter): the output up to the first step, then steps 14-17 (the cell changes from step 16 on)
 pyjdftx_varcell_outfile_path = ex_out_files_dir / Path("pyjdftx_varcell.out")
 # Natively generated H2 single point with a bare "van-der-waals" (DFT-D2 with the default scale)
 vdw_d2_outfile_path = ex_out_files_dir / Path("vdw_d2.out")

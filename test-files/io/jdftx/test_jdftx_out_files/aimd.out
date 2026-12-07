@@ -2,7 +2,7 @@
 *************** JDFTx 1.7.0 (git hash c3f005b2) ***************
 
 Start date and time: Mon Sep  8 14:39:48 2025
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid001452 (0-3)
 Divided in process groups (process indices):  0 (0)  1 (1)  2 (2)  3 (3)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -114,8 +114,8 @@ ion H   0.505686908044000   0.374214287136000   0.682642704484000 1
 ion H   0.570287021706000   0.520355051712000   0.687555534622000 1
 ion H   0.430583127062000   0.450955779161000   0.574139879458000 1
 ion H   0.369185502148000   0.535595306574000   0.574139879458000 1
-ion-species /global/homes/b/beri9208/pseudopotentials/GBRV/O.uspp
-ion-species /global/homes/b/beri9208/pseudopotentials/GBRV/H.uspp
+ion-species /path/to/pseudopotentials/GBRV/O.uspp
+ion-species /path/to/pseudopotentials/GBRV/H.uspp
 ion-width Ecut
 ionic-dynamics  \
 	dt         1 \
@@ -215,7 +215,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0.397384
 
-Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/GBRV/O.uspp':
+Reading pseudopotential file '/path/to/pseudopotentials/GBRV/O.uspp':
   Title: O.  Created by USPP 7.3.6 on 3-2-2014
   Reference state energy: -15.894388.  6 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.878823
@@ -235,7 +235,7 @@ Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/GBRV/O.u
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
   Core radius for overlap checks: 1.25 bohrs.
 
-Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/GBRV/H.uspp':
+Reading pseudopotential file '/path/to/pseudopotentials/GBRV/H.uspp':
   Title: H.  Created by USPP 7.3.6 on 2-4-15
   Reference state energy: -0.458849.  1 valence electrons in orbitals:
     |100>  occupation: 1  eigenvalue: -0.238595

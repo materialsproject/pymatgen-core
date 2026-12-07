@@ -2,7 +2,7 @@
 *************** JDFTx 1.7.0 (git hash 6a6550a) ***************
 
 Start date and time: Sun Jan  7 22:51:08 2024
-Executable /home/jacl0659/jdftx-gpu/jdftx/build/jdftx_gpu with command-line: -i in
+Executable /path/to/jdftx-gpu/jdftx/build/jdftx_gpu with command-line: -i in
 Running on hosts (process indices):  r103u13 (0)
 Divided in process groups (process indices):  0 (0)
 gpuInit: Found compatible cuda device 0 'Tesla V100-PCIE-16GB'
@@ -240,7 +240,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0
 
-Reading pseudopotential file '/home/jacl0659/jdftx-gpu/jdftx/build/pseudopotentials/SG15/Pt_ONCV_PBE-1.0.upf':
+Reading pseudopotential file '/path/to/jdftx-gpu/jdftx/build/pseudopotentials/SG15/Pt_ONCV_PBE-1.0.upf':
   'Pt' pseudopotential, 'PBE' functional
   Generated using ONCVPSP code by D. R. Hamann
   Author: Martin Schlipf and Francois Gygi  Date: 150915.
@@ -253,7 +253,7 @@ Reading pseudopotential file '/home/jacl0659/jdftx-gpu/jdftx/build/pseudopotenti
     5D    l: 2   occupation:  8.0   eigenvalue: -0.295663
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 528 points.
   Core radius for overlap checks: 2.59 bohrs.
-  Reading pulay file /home/jacl0659/jdftx-gpu/jdftx/build/pseudopotentials/SG15/Pt_ONCV_PBE-1.0.pulay ... using dE_dnG = -3.556141e-04 computed for Ecut = 30.
+  Reading pulay file /path/to/jdftx-gpu/jdftx/build/pseudopotentials/SG15/Pt_ONCV_PBE-1.0.pulay ... using dE_dnG = -3.556141e-04 computed for Ecut = 30.
 
 Initialized 1 species with 16 total atoms.
 

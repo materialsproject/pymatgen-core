@@ -2,7 +2,7 @@
 *************** JDFTx 1.7.0 (git hash 7a8a2210) ***************
 
 Start date and time: Tue Sep 10 15:38:35 2024
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx with command-line: -o output.out -i inputs.in
+Executable /path/to/JDFTx/build-gpu/jdftx with command-line: -o output.out -i inputs.in
 Running on hosts (process indices):  login08 (0)
 Divided in process groups (process indices):  0 (0)
 Resource initialization completed at t[s]:      0.00
@@ -186,7 +186,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0
 
-Reading pseudopotential file '/global/u2/r/ravish/Project-BEAST/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/si_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/si_pbe_v1.uspp':
   Title: Si.  Created by USPP 7.3.6 on 14-9-2013
   Reference state energy: -4.599342.  4 valence electrons in orbitals:
     |300>  occupation: 2  eigenvalue: -0.397366

@@ -364,7 +364,8 @@ class JOutStructures(_OutputMSONable):
 
 _elec_min_start_flag: str = "-------- Electronic minimization -----------"
 # Lines that only a finished geometry step prints. The positions block is the only one when ASE moves the ions (through
-# pyjdftx); electronic minimizations at rejected line-search trial positions print none of them.
+# pyjdftx); electronic minimizations at rejected line-search trial positions print none of them (as in the
+# nolowdin_ionmin.out and nolowdin_latmin.out test files, where test_no_lowdin_steps checks that trials are dropped).
 _geom_step_line_flags: tuple[str, ...] = (
     "IonicMinimize: Iter:",
     "LatticeMinimize: Iter:",

@@ -2,7 +2,7 @@
 *************** JDFTx 1.7.0 (git hash 12396ea5) ***************
 
 Start date and time: Fri Mar  8 17:32:22 2024
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid001569 (0)
 Divided in process groups (process indices):  0 (0)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -195,7 +195,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
   Title: Ta.  Created by USPP 7.3.6 on 14-9-2013
   Reference state energy: -70.583193.  13 valence electrons in orbitals:
     |500>  occupation: 2  eigenvalue: -2.682396
@@ -220,7 +220,7 @@ Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
   Core radius for overlap checks: 2.30 bohrs.
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
   Title: B.  Created by USPP 7.3.6 on 8-4-15
   Reference state energy: -2.950027.  3 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.346865
@@ -1183,7 +1183,7 @@ MEMUSAGE:                          Total     1.164226 GB
 *************** JDFTx 1.7.0 (git hash 12396ea5) ***************
 
 Start date and time: Fri Mar  8 17:37:49 2024
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid001569 (0)
 Divided in process groups (process indices):  0 (0)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -1376,7 +1376,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
   Title: Ta.  Created by USPP 7.3.6 on 14-9-2013
   Reference state energy: -70.583193.  13 valence electrons in orbitals:
     |500>  occupation: 2  eigenvalue: -2.682396
@@ -1401,7 +1401,7 @@ Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
   Core radius for overlap checks: 2.30 bohrs.
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
   Title: B.  Created by USPP 7.3.6 on 8-4-15
   Reference state energy: -2.950027.  3 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.346865
@@ -1925,7 +1925,7 @@ MEMUSAGE:                          Total     1.163064 GB
 *************** JDFTx 1.7.0 (git hash 12396ea5) ***************
 
 Start date and time: Fri Mar  8 17:40:38 2024
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid001569 (0)
 Divided in process groups (process indices):  0 (0)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -2118,7 +2118,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
   Title: Ta.  Created by USPP 7.3.6 on 14-9-2013
   Reference state energy: -70.583193.  13 valence electrons in orbitals:
     |500>  occupation: 2  eigenvalue: -2.682396
@@ -2143,7 +2143,7 @@ Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
   Core radius for overlap checks: 2.30 bohrs.
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
   Title: B.  Created by USPP 7.3.6 on 8-4-15
   Reference state energy: -2.950027.  3 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.346865
@@ -2698,7 +2698,7 @@ MEMUSAGE:                          Total     1.163064 GB
 *************** JDFTx 1.7.0 (git hash 12396ea5) ***************
 
 Start date and time: Fri Mar  8 17:43:47 2024
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid001569 (0)
 Divided in process groups (process indices):  0 (0)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -2891,7 +2891,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
   Title: Ta.  Created by USPP 7.3.6 on 14-9-2013
   Reference state energy: -70.583193.  13 valence electrons in orbitals:
     |500>  occupation: 2  eigenvalue: -2.682396
@@ -2916,7 +2916,7 @@ Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
   Core radius for overlap checks: 2.30 bohrs.
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
   Title: B.  Created by USPP 7.3.6 on 8-4-15
   Reference state energy: -2.950027.  3 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.346865
@@ -3880,7 +3880,7 @@ MEMUSAGE:                          Total     1.164226 GB
 *************** JDFTx 1.7.0 (git hash 12396ea5) ***************
 
 Start date and time: Fri Mar  8 17:49:15 2024
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid001569 (0)
 Divided in process groups (process indices):  0 (0)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -4073,7 +4073,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
   Title: Ta.  Created by USPP 7.3.6 on 14-9-2013
   Reference state energy: -70.583193.  13 valence electrons in orbitals:
     |500>  occupation: 2  eigenvalue: -2.682396
@@ -4098,7 +4098,7 @@ Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
   Core radius for overlap checks: 2.30 bohrs.
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
   Title: B.  Created by USPP 7.3.6 on 8-4-15
   Reference state energy: -2.950027.  3 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.346865
@@ -4622,7 +4622,7 @@ MEMUSAGE:                          Total     1.163064 GB
 *************** JDFTx 1.7.0 (git hash 12396ea5) ***************
 
 Start date and time: Fri Mar  8 17:52:05 2024
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid001569 (0)
 Divided in process groups (process indices):  0 (0)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -4815,7 +4815,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
   Title: Ta.  Created by USPP 7.3.6 on 14-9-2013
   Reference state energy: -70.583193.  13 valence electrons in orbitals:
     |500>  occupation: 2  eigenvalue: -2.682396
@@ -4840,7 +4840,7 @@ Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
   Core radius for overlap checks: 2.30 bohrs.
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
   Title: B.  Created by USPP 7.3.6 on 8-4-15
   Reference state energy: -2.950027.  3 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.346865
@@ -5396,7 +5396,7 @@ MEMUSAGE:                          Total     1.163064 GB
 *************** JDFTx 1.7.0 (git hash 12396ea5) ***************
 
 Start date and time: Fri Mar  8 17:55:15 2024
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid001569 (0)
 Divided in process groups (process indices):  0 (0)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -5589,7 +5589,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/ta_pbe_v1.uspp':
   Title: Ta.  Created by USPP 7.3.6 on 14-9-2013
   Reference state energy: -70.583193.  13 valence electrons in orbitals:
     |500>  occupation: 2  eigenvalue: -2.682396
@@ -5614,7 +5614,7 @@ Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
   Core radius for overlap checks: 2.30 bohrs.
 
-Reading pseudopotential file '/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/b_pbe_v1.uspp':
   Title: B.  Created by USPP 7.3.6 on 8-4-15
   Reference state energy: -2.950027.  3 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.346865

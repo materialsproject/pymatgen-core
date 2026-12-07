@@ -439,10 +439,11 @@ def test_ase_variable_cell_trajectory():
     outfile = JDFTXOutfile.from_file(pyjdftx_varcell_outfile_path, none_slice_on_error=False)
     jstrucs = outfile.slices[-1].jstrucs
     assert jstrucs[-1].lattice != jstrucs[0].lattice
-    assert len(outfile.trajectory) == len(jstrucs)
-    for frame, jstruc in zip(outfile.trajectory, jstrucs, strict=True):
+    printed_posns = _printed_cart_posns(pyjdftx_varcell_outfile_path.read_text())
+    assert len(outfile.trajectory) == len(jstrucs) == len(printed_posns)
+    for frame, jstruc, posns in zip(outfile.trajectory, jstrucs, printed_posns, strict=True):
         assert frame.lattice == jstruc.lattice
-        assert frame.cart_coords == pytest.approx(jstruc.cart_coords)
+        assert frame.cart_coords == pytest.approx(posns)
 
 
 def test_cut_iteration_line(tmp_path: Path):
