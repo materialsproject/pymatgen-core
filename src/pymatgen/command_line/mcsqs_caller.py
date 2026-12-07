@@ -1,5 +1,5 @@
 """Module to call mcsqs, distributed with AT-AT
-https://www.brown.edu/Departments/Engineering/Labs/avdw/atat/.
+https://axelvandewalle.github.io/www-avdw/atat/.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ class Sqs(NamedTuple):
 
 @requires(
     which("mcsqs") and which("str2cif"),  # type: ignore[arg-type]
-    "run_mcsqs requires first installing AT-AT, see https://www.brown.edu/Departments/Engineering/Labs/avdw/atat/",
+    "run_mcsqs requires first installing AT-AT, see https://axelvandewalle.github.io/www-avdw/atat/",
 )
 def run_mcsqs(
     structure: Structure | IStructure,
