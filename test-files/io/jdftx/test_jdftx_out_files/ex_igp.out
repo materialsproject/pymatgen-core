@@ -2,7 +2,7 @@
 *************** JDFTx 1.7.0 (git hash c964954f) ***************
 
 Start date and time: Fri Sep 26 13:16:31 2025
-Executable /global/homes/b/beri9208/jdftx_compile_test/ben/build-gpu3/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/build-gpu3/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid004000 (0-3)
 Divided in process groups (process indices):  0 (0)  1 (1)  2 (2)  3 (3)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -140,10 +140,10 @@ ion H   0.793947293779000   0.442688797650000   0.309590707299000 1
 ion H   0.832832408494000   0.555929972123000   0.238212177644000 1
 ion H   0.344368605265000   0.494530243719000   0.170633111696000 1
 ion H   0.441969630343000   0.447630941488000   0.161454634516000 1
-ion-species /global/homes/b/beri9208/pseudopotentials/SG15/C.upf
-ion-species /global/homes/b/beri9208/pseudopotentials/SG15/P.upf
-ion-species /global/homes/b/beri9208/pseudopotentials/SG15/O.upf
-ion-species /global/homes/b/beri9208/pseudopotentials/SG15/H.upf
+ion-species /path/to/pseudopotentials/SG15/C.upf
+ion-species /path/to/pseudopotentials/SG15/P.upf
+ion-species /path/to/pseudopotentials/SG15/O.upf
+ion-species /path/to/pseudopotentials/SG15/H.upf
 ion-width 0
 ionic-dynamics  \
 	dt         1 \
@@ -243,7 +243,7 @@ Initialized LibXC correlation functional 'Re-regularized SCAN correlation by Fur
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0
 
-Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/SG15/O.upf':
+Reading pseudopotential file '/path/to/pseudopotentials/SG15/O.upf':
   'O' pseudopotential, 'PBE' functional
   Generated using ONCVPSP code by D. R. Hamann
   Author: Martin Schlipf and Francois Gygi  Date: 150915.
@@ -255,7 +255,7 @@ Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/SG15/O.u
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 483 points.
   Core radius for overlap checks: 1.29 bohrs.
 
-Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/SG15/H.upf':
+Reading pseudopotential file '/path/to/pseudopotentials/SG15/H.upf':
   'H' pseudopotential, 'PBE' functional
   Generated using ONCVPSP code by D. R. Hamann
   Author: Martin Schlipf and Francois Gygi  Date: 150915.

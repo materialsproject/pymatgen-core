@@ -10,8 +10,8 @@ ion O 0.352822619884 0.450955779161 0.574139879458 1
 ion H 0.430583127062 0.450955779161 0.574139879458 1 
 ion H 0.369185502148 0.535595306574 0.574139879458 1 
 core-overlap-check none 
-ion-species /global/homes/b/beri9208/pseudopotentials/GBRV/O.uspp 
-ion-species /global/homes/b/beri9208/pseudopotentials/GBRV/H.uspp 
+ion-species /path/to/pseudopotentials/GBRV/O.uspp 
+ion-species /path/to/pseudopotentials/GBRV/H.uspp 
 
 symmetries none 
 

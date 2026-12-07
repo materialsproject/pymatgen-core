@@ -68,6 +68,8 @@ from .outputs_test_utils import (
     problem2_outfile_known_simple,
     problem2_outfile_path,
     problem3_outfile_path,
+    pyjdftx_ionmin_outfile_path,
+    pyjdftx_varcell_outfile_path,
     rho_external_outfile_path,
     species_names_outfile_path,
     vdw_d2_outfile_path,
@@ -401,15 +403,47 @@ def test_no_lowdin_steps(outfile_path: Path, geom_opt_type: str, geom_converged:
     assert [jstruc.nstep for jstruc in jstrucs] == [p[0] for p in printed]
     assert [jstruc.e / Ha_to_eV for jstruc in jstrucs] == pytest.approx([p[1] for p in printed], rel=0, abs=1e-6)
     # Each structure has the positions printed for its step, and its own converged electronic minimization
-    printed_posns = [
-        np.array([line.split()[2:5] for line in block.splitlines()], dtype=float) * bohr_to_ang
-        for block in re.findall(r"^# Ionic positions in cartesian coordinates:\n((?:ion .*\n)+)", text, re.MULTILINE)
-    ]
+    printed_posns = _printed_cart_posns(text)
     assert len(printed_posns) == len(jstrucs)
     for jstruc, posns in zip(jstrucs, printed_posns, strict=True):
         assert jstruc.cart_coords == pytest.approx(posns)
         assert len(jstruc.elecmindata)
         assert jstruc.elecmindata.converged
+
+
+def _printed_cart_posns(text: str) -> list[np.ndarray]:
+    """Return the Cartesian positions (Angstrom) of every "# Ionic positions" block in an out file's text."""
+    return [
+        np.array([line.split()[2:5] for line in block.splitlines()], dtype=float) * bohr_to_ang
+        for block in re.findall(r"^# Ionic positions in cartesian coordinates:\n((?:ion .*\n)+)", text, re.MULTILINE)
+    ]
+
+
+def test_ase_driven_steps():
+    """Every step of an optimization driven by ASE through pyjdftx is kept, though no step has a geometry step line."""
+    text = pyjdftx_ionmin_outfile_path.read_text()
+    assert "IonicMinimize: Iter:" not in text
+    jstrucs = JDFTXOutfile.from_file(pyjdftx_ionmin_outfile_path, none_slice_on_error=False).slices[-1].jstrucs
+    # One structure per step, with the positions and grand free energy printed for it
+    printed_posns = _printed_cart_posns(text)
+    printed_g = [float(g) for g in re.findall(r"^\s+G =\s+(\S+)$", text, re.MULTILINE)]
+    assert len(printed_posns) == len(printed_g) == len(jstrucs) == 3
+    for jstruc, posns in zip(jstrucs, printed_posns, strict=True):
+        assert jstruc.cart_coords == pytest.approx(posns)
+        assert jstruc.forces is not None
+    assert [jstruc.e / Ha_to_eV for jstruc in jstrucs] == pytest.approx(printed_g, rel=0, abs=1e-6)
+
+
+def test_ase_variable_cell_trajectory():
+    """The trajectory follows the cell when ASE changes it, though the input has no lattice minimization."""
+    outfile = JDFTXOutfile.from_file(pyjdftx_varcell_outfile_path, none_slice_on_error=False)
+    jstrucs = outfile.slices[-1].jstrucs
+    assert jstrucs[-1].lattice != jstrucs[0].lattice
+    printed_posns = _printed_cart_posns(pyjdftx_varcell_outfile_path.read_text())
+    assert len(outfile.trajectory) == len(jstrucs) == len(printed_posns)
+    for frame, jstruc, posns in zip(outfile.trajectory, jstrucs, printed_posns, strict=True):
+        assert frame.lattice == jstruc.lattice
+        assert frame.cart_coords == pytest.approx(posns)
 
 
 def test_cut_iteration_line(tmp_path: Path):

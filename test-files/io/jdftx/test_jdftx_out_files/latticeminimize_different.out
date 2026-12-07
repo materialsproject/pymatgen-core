@@ -2,7 +2,7 @@
 *************** JDFTx 1.7.0 (git hash 12396ea5) ***************
 
 Start date and time: Tue Apr  2 13:01:28 2024
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid001668 (0-3)
 Divided in process groups (process indices):  0 (0)  1 (1)  2 (2)  3 (3)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -112,8 +112,8 @@ ion C   0.000000000000000   0.000000000000000   4.092615000000000 1
 ion C   0.000000000000000   4.092615000000000   0.000000000000000 1
 ion C   4.092615000000000   0.000000000000000   0.000000000000000 1
 ion C   4.092615000000000   4.092615000000000   4.092615000000000 1
-ion-species /global/homes/b/beri9208/pseudopotentials/GBRV/Hf.uspp
-ion-species /global/homes/b/beri9208/pseudopotentials/GBRV/C.uspp
+ion-species /path/to/pseudopotentials/GBRV/Hf.uspp
+ion-species /path/to/pseudopotentials/GBRV/C.uspp
 ion-species GBRV/$ID_pbe.uspp
 ion-width Ecut
 ionic-minimize  \
@@ -198,7 +198,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0.355431
 
-Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/GBRV/Hf.uspp':
+Reading pseudopotential file '/path/to/pseudopotentials/GBRV/Hf.uspp':
   Title: Hf.  Created by USPP 7.3.6 on 14-9-2013
   Reference state energy: -78.399178.  12 valence electrons in orbitals:
     |500>  occupation: 2  eigenvalue: -3.016121
@@ -224,7 +224,7 @@ Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/GBRV/Hf.
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 483 points.
   Core radius for overlap checks: 2.30 bohrs.
 
-Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/GBRV/C.uspp':
+Reading pseudopotential file '/path/to/pseudopotentials/GBRV/C.uspp':
   Title: C.  Created by USPP 7.3.6 on 3-2-2014
   Reference state energy: -5.406344.  4 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.504890

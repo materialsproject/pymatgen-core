@@ -2,8 +2,8 @@
 *************** JDFTx 1.7.0 (git hash 965f8c0b) ***************
 
 Start date and time: Thu Jun  5 17:49:54 2025
-Executable /Users/richb/Desktop/jdftx_hold/build/jdftx with command-line: -i in -o out
-Running on hosts (process indices):  Bens-MacBook-Pro-3.local (0)
+Executable /path/to/build/jdftx with command-line: -i in -o out
+Running on hosts (process indices):  localhost (0)
 Divided in process groups (process indices):  0 (0)
 Resource initialization completed at t[s]:      0.00
 Run totals: 1 processes, 16 threads, 0 GPUs
@@ -83,7 +83,7 @@ forces-output-coords Positions
 ion H   0.394258289007000   0.444736595941000   0.439586059842000 1
 ion H   0.361606624826000   0.470401768406000   0.388066085238000 1
 ion H   0.361606624826000   0.470401768406000   0.588066085238000 1
-ion-species /Users/richb/Desktop/jdftx_hold/pseudopotentials/GBRV/H.uspp
+ion-species /path/to/pseudopotentials/GBRV/H.uspp
 ion-width 0
 ionic-dynamics  \
 	dt         1 \
@@ -195,7 +195,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0
 
-Reading pseudopotential file '/Users/richb/Desktop/jdftx_hold/pseudopotentials/GBRV/H.uspp':
+Reading pseudopotential file '/path/to/pseudopotentials/GBRV/H.uspp':
   Title: H.  Created by USPP 7.3.6 on 2-4-15
   Reference state energy: -0.458849.  1 valence electrons in orbitals:
     |100>  occupation: 1  eigenvalue: -0.238595
