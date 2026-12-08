@@ -711,6 +711,7 @@ kinetic_functionals = [
 
 jdftxdumpfreqoptions = ["Electronic", "End", "Fluid", "Gummel", "Init", "Ionic"]
 jdftxdumpvaroptions = [
+    "AOmatrices",  # Overlap and Kohn-Sham Hamiltonian matrices of the atomic orbitals of BandProjections
     "BandEigs",  # Band Eigenvalues
     "BandProjections",  # Projections of each band state against each atomic orbital
     "BandUnfold",  # Unfold band structure from supercell to unit cell (see command band-unfold)
