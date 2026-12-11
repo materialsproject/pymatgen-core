@@ -102,10 +102,27 @@ def _autoscale_visible(
 
 
 def _set_unique_ticks(ax: plt.Axes, distances: Sequence[float], labels: Sequence[str]) -> None:
-    """Set x ticks and draw a vertical line at each one, skipping ticks whose label repeats the previous one."""
+    """Set x ticks and draw a vertical line at each one, skipping ticks whose label repeats the previous one.
+
+    The x-axis is set to run from the first tick to the last. Each label is drawn on the highest line where it
+    does not overlap the last label on that line, measured at the current axes width.
+    """
     keep = [idx for idx in range(len(labels)) if idx == 0 or labels[idx] != labels[idx - 1]]
-    ax.set_xticks([distances[idx] for idx in keep])
-    ax.set_xticklabels([labels[idx] for idx in keep])
+    ticks = [distances[idx] for idx in keep]
+    tick_labels = [labels[idx] for idx in keep]
+    ax.set_xticks(ticks, tick_labels)
+    ax.set_xlim(ticks[0], ticks[-1])
+    widths = [tick.label1.get_window_extent().width for tick in ax.xaxis.get_major_ticks()]
+    scale = ax.bbox.width / (ticks[-1] - ticks[0])
+    line_ends: list[float] = []  # right edge in pixels of the last label on each line
+    for idx, (tick, width) in enumerate(zip(ticks, widths, strict=True)):
+        left = (tick - ticks[0]) * scale - width / 2
+        line = next((num for num, end in enumerate(line_ends) if left >= end), len(line_ends))
+        if line == len(line_ends):
+            line_ends.append(0.0)
+        line_ends[line] = left + width
+        tick_labels[idx] = "\n" * line + tick_labels[idx]
+    ax.set_xticklabels(tick_labels)
     for idx in keep:
         ax.axvline(distances[idx], color="k")
 
