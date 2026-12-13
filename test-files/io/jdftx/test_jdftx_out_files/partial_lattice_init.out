@@ -2,7 +2,7 @@
 *************** JDFTx 1.7.0 (git hash 80df9f08) ***************
 
 Start date and time: Wed Feb 14 02:05:28 2024
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid002133 (0-3)
 Divided in process groups (process indices):  0 (0)  1 (1)  2 (2)  3 (3)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -246,7 +246,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0.397384
 
-Reading pseudopotential file '/global/u2/r/ravish/Project-BEAST/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/cr_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/cr_pbe_v1.uspp':
   Title: Cr.  Created by USPP 7.3.6 on 15-6-15
   Reference state energy: -87.029289.  14 valence electrons in orbitals:
     |300>  occupation: 2  eigenvalue: -3.285614
@@ -3508,7 +3508,7 @@ MEMUSAGE:                          Total     7.076187 GB
 *************** JDFTx 1.7.0 (git hash 80df9f08) ***************
 
 Start date and time: Wed Feb 14 02:23:25 2024
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid002133 (0-3)
 Divided in process groups (process indices):  0 (0)  1 (1)  2 (2)  3 (3)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -3752,7 +3752,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0.397384
 
-Reading pseudopotential file '/global/u2/r/ravish/Project-BEAST/Software/Perlmutter/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/cr_pbe_v1.uspp':
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV_v1.5/cr_pbe_v1.uspp':
   Title: Cr.  Created by USPP 7.3.6 on 15-6-15
   Reference state energy: -87.029289.  14 valence electrons in orbitals:
     |300>  occupation: 2  eigenvalue: -3.285614

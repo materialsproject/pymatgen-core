@@ -2,7 +2,7 @@
 *************** JDFTx 1.7.0 (git hash e155c65d) ***************
 
 Start date and time: Wed Jun  5 01:17:22 2024
-Executable /global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
+Executable /path/to/JDFTx/build-gpu/jdftx_gpu with command-line: -i in -o out
 Running on hosts (process indices):  nid001652 (0-3)
 Divided in process groups (process indices):  0 (0)  1 (1)  2 (2)  3 (3)
 gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
@@ -146,9 +146,9 @@ ion Hf   6.590941000000001   3.810752000000000  21.257586000000003 0
 ion Hf   3.721874000000001   5.721835000000000  16.126872000000002 0
 ion Hf   3.946669000000001   2.281886000000000  10.996158000000003 0
 ion N   9.254951999999999   5.351033000000001  35.914999000000009 1
-ion-species /global/homes/b/beri9208/pseudopotentials/GBRV/C.uspp
-ion-species /global/homes/b/beri9208/pseudopotentials/GBRV/Hf.uspp
-ion-species /global/homes/b/beri9208/pseudopotentials/GBRV/N.uspp
+ion-species /path/to/pseudopotentials/GBRV/C.uspp
+ion-species /path/to/pseudopotentials/GBRV/Hf.uspp
+ion-species /path/to/pseudopotentials/GBRV/N.uspp
 ion-species GBRV/$ID_pbe.uspp
 ion-width Ecut
 ionic-minimize  \
@@ -235,7 +235,7 @@ Initalized PBE GGA correlation.
 ---------- Setting up pseudopotentials ----------
 Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0.355431
 
-Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/GBRV/C.uspp':
+Reading pseudopotential file '/path/to/pseudopotentials/GBRV/C.uspp':
   Title: C.  Created by USPP 7.3.6 on 3-2-2014
   Reference state energy: -5.406344.  4 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.504890
@@ -254,7 +254,7 @@ Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/GBRV/C.u
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 483 points.
   Core radius for overlap checks: 1.30 bohrs.
 
-Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/GBRV/Hf.uspp':
+Reading pseudopotential file '/path/to/pseudopotentials/GBRV/Hf.uspp':
   Title: Hf.  Created by USPP 7.3.6 on 14-9-2013
   Reference state energy: -78.399178.  12 valence electrons in orbitals:
     |500>  occupation: 2  eigenvalue: -3.016121
@@ -280,7 +280,7 @@ Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/GBRV/Hf.
   Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 483 points.
   Core radius for overlap checks: 2.30 bohrs.
 
-Reading pseudopotential file '/global/homes/b/beri9208/pseudopotentials/GBRV/N.uspp':
+Reading pseudopotential file '/path/to/pseudopotentials/GBRV/N.uspp':
   Title: N.  Created by USPP 7.3.6 on 3-2-2014
   Reference state energy: -9.763716.  5 valence electrons in orbitals:
     |200>  occupation: 2  eigenvalue: -0.681964
