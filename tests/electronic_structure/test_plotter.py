@@ -166,6 +166,14 @@ class TestBSPlotter(MatSciTest):
         assert self.plotter.get_ticks()["label"][5] == "K", "wrong tick label"
         assert self.plotter.get_ticks()["distance"][5] == approx(2.406607625322699), "wrong tick distance"
 
+    def test_set_unique_ticks_lowers_overlapping_labels(self):
+        _fig, ax = plt.subplots()
+        plotter_module._set_unique_ticks(ax, [0, 0.006, 0.012, 0.04, 1], ["A", "B", "C", "D", "E"])
+        # B overlaps A, and C overlaps both, so they move one and two lines down. D clears A and stays up.
+        assert [lbl.get_text() for lbl in ax.get_xticklabels()] == ["A", "\nB", "\n\nC", "D", "E"]
+        assert ax.get_xlim() == (0, 1)
+        plt.close("all")
+
     # Minimal baseline testing for get_plot. not a true test. Just checks that
     # it can actually execute.
     def test_get_plot(self):
@@ -174,6 +182,8 @@ class TestBSPlotter(MatSciTest):
 
         ax = self.plotter.get_plot()
         assert_allclose(ax.get_ylim(), (-4.0, 7.6348)), "wrong ylim"
+        labels = [lbl.get_text() for lbl in ax.get_xticklabels()]
+        assert [lbl for lbl in labels if lbl.startswith("\n")] == ["\nX"], "wrong lowered tick labels"
         ax = self.plotter.get_plot(smooth=True)
         ax = self.plotter.get_plot(vbm_cbm_marker=True)
         self.plotter.save_plot(f"{self.tmp_path}/bsplot.png")
