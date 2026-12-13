@@ -1493,11 +1493,12 @@ def test_vibrations_configuration_range():
         JDFTXInfile.from_str(line.replace("iConfiguration 2", "iConfiguration -2"), dont_require_structure=True)
 
 
-def test_dump_hc():
-    """HC (JDFTx since 2025-09) is a dump variable."""
-    jif = JDFTXInfile.from_str("dump End HC\n", dont_require_structure=True)
-    assert jif["dump"] == [{"End": {"HC": True}}]
-    assert " ".join(str(jif).split()) == "dump End HC"
+@pytest.mark.parametrize("var", ["HC", "AOmatrices"])
+def test_dump_new_vars(var):
+    """Dump variables added to JDFTx recently: HC (2025-09) and AOmatrices (2026-12)."""
+    jif = JDFTXInfile.from_str(f"dump End {var}\n", dont_require_structure=True)
+    assert jif["dump"] == [{"End": {var: True}}]
+    assert " ".join(str(jif).split()) == f"dump End {var}"
 
 
 @pytest.mark.parametrize(
