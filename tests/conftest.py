@@ -11,6 +11,25 @@ import pytest
 if TYPE_CHECKING:
     from collections.abc import Generator
 
+# Limit the native thread pools used by the test suite. This must happen before the test modules import
+# numpy/scipy/openbabel; this conftest is imported first.
+#
+# Some optional dependencies are built with OpenMP or use a threaded BLAS. Debian's openbabel, for
+# example, is built with -DENABLE_OPENMP=ON, and its forcefield code then starts one thread per reported
+# CPU for every energy/gradient evaluation. The molecules in tests/io/test_babel.py have a handful of
+# atoms, so the parallel-region overhead dwarfs the actual work: calls that take milliseconds on a
+# non-OpenMP build take minutes, and the spinning threads starve the other pytest-xdist workers so
+# unrelated tests (e.g. tests/phonon) appear to hang too. CPU-limited CI containers report the host's
+# core count to OpenMP, which makes this much worse (see issue #316). An explicit user setting wins.
+for _threads_var in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+):
+    os.environ.setdefault(_threads_var, "1")
+
 
 @pytest.fixture(autouse=True)
 def setup_teardown() -> Generator:

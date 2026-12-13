@@ -244,6 +244,10 @@ docstring-code-format = true
 
 [tool.pytest.ini_options]
 addopts = "-n auto --dist worksteal --durations=30 --quiet -r xXs --color=yes --import-mode=importlib"
+# Dump the traceback of all threads when a test takes longer than this. A hung worker then names the
+# test and native frame that is stuck instead of only producing autopkgtest's "No output received"
+# error (see issue #316). Every healthy test finishes well within this limit.
+faulthandler_timeout = 600
 filterwarnings = [
     # NOTE: the LAST matching option would be used
     "ignore::UserWarning",
