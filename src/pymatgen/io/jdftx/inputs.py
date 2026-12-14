@@ -1836,8 +1836,9 @@ def _infile_to_pmg_lattice(jdftxinfile: JDFTXInfile) -> Lattice:
 def _infile_special_format_to_pmg_lattice(jdftxinfile: JDFTXInfile) -> Lattice:
     """Convert JDFTX named-lattice tag to pymatgen Lattice object.
 
-    Handles the named-lattice format (e.g. "lattice Cubic 10.0"), converting lengths from bohr to angstrom and
-    applying the latt-scale tag if present.
+    Handles the named-lattice format (e.g. "lattice Cubic 10.0" or "lattice Face-Centered Cubic 10.0"), converting
+    lengths from bohr to angstrom and applying the latt-scale tag if present. A centered lattice gives JDFTx's
+    primitive cell.
 
     Args:
         jdftxinfile (JDFTXInfile): JDFTXInfile containing a named-lattice lattice tag.
@@ -1846,12 +1847,9 @@ def _infile_special_format_to_pmg_lattice(jdftxinfile: JDFTXInfile) -> Lattice:
         Lattice: Pymatgen Lattice object.
 
     Raises:
-        NotImplementedError: If the lattice uses a modification.
         ValueError: If the lattice type is not recognized.
     """
     jl = jdftxinfile["lattice"]
-    if "modification" in jl:
-        raise NotImplementedError("Special case lattices with modification not implemented yet")
     # Lengths (bohr) and angles (degrees) a, b, c, alpha, beta, gamma of each named lattice
     parameters = {
         "Cubic": lambda: (jl["a"], jl["a"], jl["a"], 90.0, 90.0, 90.0),
@@ -1866,6 +1864,15 @@ def _infile_special_format_to_pmg_lattice(jdftxinfile: JDFTXInfile) -> Lattice:
     if lattice_type is None:
         raise ValueError(f"Unable to convert JDFTX lattice tag {jl} to pymatgen Lattice object")
     r = _jdftx_named_lattice_vectors(*(float(x) for x in parameters[lattice_type]()))
+    if "modification" in jl:
+        # JDFTx's conventional-to-primitive matrices (GridInfo::setLatticeVectors); the lattice tag's formats allow
+        # each modification only with the lattice types JDFTx accepts it for
+        modifications = {
+            "Body-Centered": [[-1, 1, 1], [1, -1, 1], [1, 1, -1]],
+            "Base-Centered": [[1, -1, 0], [1, 1, 0], [0, 0, 2]],
+            "Face-Centered": [[0, 1, 1], [1, 0, 1], [1, 1, 0]],
+        }
+        r = (r * 0.5) @ np.array(modifications[jl["modification"]], dtype=float)
     if "latt-scale" in jdftxinfile:
         # JDFTx scales lattice vector k (column k) by s_k
         r = r * np.array([jdftxinfile["latt-scale"][x] for x in ["s0", "s1", "s2"]], dtype=float)

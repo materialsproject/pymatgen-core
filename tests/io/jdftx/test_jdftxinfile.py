@@ -1613,6 +1613,9 @@ def test_lattice_writing(value_str: str):
         ("Base-Centered Monoclinic 1.0 1.0 1.0 1.0"),
         ("Tetragonal 1.0 1.0"),
         ("Body-Centered Tetragonal 1.0 1.0"),
+        ("Face-Centered Cubic 1.0"),
+        ("Body-Centered Orthorhombic 1.0 1.2 1.4"),
+        ("Face-Centered Orthorhombic 1.0 1.2 1.4"),
     ],
 )
 def test_jdftxstructure_lattice_conversion(value_str: str):
@@ -1624,11 +1627,19 @@ def test_jdftxstructure_lattice_conversion(value_str: str):
     tag_object = mft_lattice_tag.format_options[i]
     parsed_tag = tag_object.read("lattice", value_str)
     infile = JDFTXInfile.from_str("lattice " + value_str + "\n ion H 0.0 0.0 0.0 0", dont_require_structure=True)
+    structure = infile.to_pmg_structure(infile)
     if "modification" in parsed_tag:
-        with pytest.raises(NotImplementedError):
-            _ = infile.to_pmg_structure(infile)
+        # A primitive cell of the centered lattice: 2 (4 face-centered) lattice points per conventional cell, whose
+        # vectors are whole multiples of the primitive ones
+        conventional = JDFTXInfile.from_str(
+            "lattice " + value_str.split(maxsplit=1)[1] + "\n ion H 0.0 0.0 0.0 0", dont_require_structure=True
+        )
+        conventional_lattice = conventional.to_pmg_structure(conventional).lattice
+        n_points = 4 if parsed_tag["modification"] == "Face-Centered" else 2
+        assert structure.volume == pytest.approx(conventional_lattice.volume / n_points)
+        frac = structure.lattice.get_fractional_coords(conventional_lattice.matrix)
+        np.testing.assert_allclose(frac, np.round(frac), atol=1e-10)
     else:
-        structure = infile.to_pmg_structure(infile)
         for var in test_vars:
             if var in parsed_tag:
                 should_be = parsed_tag[var]
