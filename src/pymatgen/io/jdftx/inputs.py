@@ -1836,8 +1836,9 @@ def _infile_to_pmg_lattice(jdftxinfile: JDFTXInfile) -> Lattice:
 def _infile_special_format_to_pmg_lattice(jdftxinfile: JDFTXInfile) -> Lattice:
     """Convert JDFTX named-lattice tag to pymatgen Lattice object.
 
-    Handles the named-lattice format (e.g. "lattice Cubic 10.0"), converting lengths from bohr to angstrom and
-    applying the latt-scale tag if present.
+    Handles the named-lattice format (e.g. "lattice Cubic 10.0" or "lattice Face-Centered Cubic 10.0"), converting
+    lengths from bohr to angstrom and applying the latt-scale tag if present. A centered lattice gives JDFTx's
+    primitive cell.
 
     Args:
         jdftxinfile (JDFTXInfile): JDFTXInfile containing a named-lattice lattice tag.
@@ -1846,12 +1847,9 @@ def _infile_special_format_to_pmg_lattice(jdftxinfile: JDFTXInfile) -> Lattice:
         Lattice: Pymatgen Lattice object.
 
     Raises:
-        NotImplementedError: If the lattice uses a modification.
-        ValueError: If the lattice type is not recognized.
+        ValueError: If the lattice type is not recognized, or JDFTx does not allow its modification.
     """
     jl = jdftxinfile["lattice"]
-    if "modification" in jl:
-        raise NotImplementedError("Special case lattices with modification not implemented yet")
     # Lengths (bohr) and angles (degrees) a, b, c, alpha, beta, gamma of each named lattice
     parameters = {
         "Cubic": lambda: (jl["a"], jl["a"], jl["a"], 90.0, 90.0, 90.0),
@@ -1866,6 +1864,20 @@ def _infile_special_format_to_pmg_lattice(jdftxinfile: JDFTXInfile) -> Lattice:
     if lattice_type is None:
         raise ValueError(f"Unable to convert JDFTX lattice tag {jl} to pymatgen Lattice object")
     r = _jdftx_named_lattice_vectors(*(float(x) for x in parameters[lattice_type]()))
+    if "modification" in jl:
+        # JDFTx's conventional-to-primitive matrices (GridInfo::setLatticeVectors), each with the lattice types JDFTx
+        # allows it for. Checked here as a lattice tag set from a dict isn't checked against the tag format's options;
+        # JDFTx matches the name ignoring case
+        allowed_types, matrix = {
+            "Body-Centered": (("Orthorhombic", "Tetragonal", "Cubic"), [[-1, 1, 1], [1, -1, 1], [1, 1, -1]]),
+            "Base-Centered": (("Monoclinic", "Orthorhombic"), [[1, -1, 0], [1, 1, 0], [0, 0, 2]]),
+            "Face-Centered": (("Orthorhombic", "Cubic"), [[0, 1, 1], [1, 0, 1], [1, 1, 0]]),
+        }.get(str(jl["modification"]).title(), ((), []))
+        if lattice_type not in allowed_types:
+            raise ValueError(f"JDFTx does not allow lattice modification {jl['modification']!r} with {lattice_type}")
+        r = (r * 0.5) @ matrix
+    # As JDFTx does: entries under its default symmThresholdSq (in bohr) become 0, before latt-scale
+    r[np.abs(r) < 1e-8] = 0.0
     if "latt-scale" in jdftxinfile:
         # JDFTx scales lattice vector k (column k) by s_k
         r = r * np.array([jdftxinfile["latt-scale"][x] for x in ["s0", "s1", "s2"]], dtype=float)
