@@ -2057,6 +2057,26 @@ def test_matrix_lattice_conversion():
     np.testing.assert_allclose(written_matrix, expected.T / bohr_to_ang)
 
 
+@pytest.mark.parametrize(
+    ("lattice_str", "expected_rows"),
+    [
+        # Lattice vectors (bohr) that JDFTx's GridInfo::setLatticeVectors builds, with a != b != c so a transposed
+        # matrix or the wrong centering plane shows
+        ("Base-Centered Orthorhombic 1.0 1.2 1.4", [[0.5, 0.6, 0], [-0.5, 0.6, 0], [0, 0, 1.4]]),
+        ("Body-Centered Orthorhombic 1.0 1.2 1.4", [[-0.5, 0.6, 0.7], [0.5, -0.6, 0.7], [0.5, 0.6, -0.7]]),
+        ("Face-Centered Orthorhombic 1.0 1.2 1.4", [[0, 0.6, 0.7], [0.5, 0, 0.7], [0.5, 0.6, 0]]),
+        # latt-scale scales the vectors of the centered cell
+        (
+            "Body-Centered Orthorhombic 1.0 1.2 1.4\nlatt-scale 1 2 3",
+            [[-0.5, 0.6, 0.7], [1, -1.2, 1.4], [1.5, 1.8, -2.1]],
+        ),
+    ],
+)
+def test_centered_lattice_conversion(lattice_str: str, expected_rows: list[list[float]]):
+    jif = JDFTXInfile.from_str(f"lattice {lattice_str}\n", dont_require_structure=True)
+    np.testing.assert_allclose(_infile_to_pmg_lattice(jif).matrix, np.array(expected_rows) * bohr_to_ang, atol=1e-12)
+
+
 def test_jdftxstructure_keeps_structure_species():
     # Species (including oxidation states) on the wrapped structure are left as they are
     struct = Structure(Lattice.cubic(5.0), ["Si", Species("Fe", 2), DummySpecies("X")], np.eye(3) / 2)
