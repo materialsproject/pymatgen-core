@@ -35,7 +35,22 @@ removal PR must reference the deprecation.
 
 ## Recent Breaking Changes
 
+### v2026.12.15
+
+* [breaking] MP24RelaxSet, MP24StaticSet: start Pr, Nd, Pm, Sm and Tb from their 4f spin moment by @TiigerChayaphol in [#353](https://github.com/materialsproject/pymatgen-core/pull/353)
+
+  `MP24RelaxSet` and `MP24StaticSet` now start undecorated Pr, Nd, Pm, Sm and Tb sites at 2, 3, 4, 5 and 6 μB instead of 0.6 μB. MP24 energies for these elements are not directly comparable to earlier MP24 runs.
+
+  To reproduce the previous inputs, pass the set's own MAGMOM table with the five entries overridden:
+  `user_incar_settings={"MAGMOM": MP24RelaxSet.CONFIG["INCAR"]["MAGMOM"] | dict.fromkeys(("Pr", "Nd", "Pm", "Sm", "Tb"), 0.6)}`.
+
+  A user `MAGMOM` dict replaces the whole default table rather than merging into it. So passing only the five entries would also reset every other element (Fe, Mn, ...) to 0.6 μB. The migration note of #334 has the same caveat.
+
 ### v2026.12.3
+
+* [breaking] Bump minimum Python to 3.12 by @shyuep in [a73c1057b](https://github.com/materialsproject/pymatgen-core/commit/a73c1057b6237d23dc9d0d47ffbd439803429a09)
+
+  `pymatgen-core` now requires Python 3.12 or later (`requires-python = ">=3.12"`); Python 3.11 is no longer supported and no 3.11 wheels are built. On Python 3.11, pip and uv resolve to v2026.10.31, the last release that supports it. To migrate, upgrade to Python 3.12+.
 
 * [breaking] Return short HM symbols for standard monoclinic space groups by @shyuep in [#303](https://github.com/materialsproject/pymatgen-core/pull/303)
 
@@ -182,7 +197,6 @@ removal PR must reference the deprecation.
 
   `MatPESStaticSet` and `MatPESRelaxSet` now start undecorated Pr, Nd, Pm, Sm and Tb sites at 2, 3, 4, 5 and 6 μB instead of 0.6 μB. To reproduce the previous inputs, pass `user_incar_settings={"MAGMOM": {"Pr": 0.6, "Nd": 0.6, "Pm": 0.6, "Sm": 0.6, "Tb": 0.6}}`.
 
-
 ### v2026.10.30
 
 * [breaking] Default Structure.relax/calculate/calc_property to TensorNet-PES-MatPES-r2SCAN-2025.2 by @shyuep in [#260](https://github.com/materialsproject/pymatgen-core/pull/260)
@@ -191,7 +205,6 @@ removal PR must reference the deprecation.
     - To get PBE-level results (e.g. for Materials Project compatibility), pass `calculator="TensorNet-PES-MatPES-PBE-2025.2"`.
   - The default `stress_weight` in `Structure.relax()` changes from `0.01` to `1 / 160.21766208` (GPa -> eV/A^3). Pass `stress_weight=0.01` explicitly to keep the old weighting on matgl < 4.0.2; newer matgl rejects it.
   - The `matcalc` and `mlp` extras now need `matgl>=3.0.0`, and the `matcalc` extra needs `matcalc>=0.5.0`.
-
 
 ### v2026.8.30
 

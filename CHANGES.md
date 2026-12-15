@@ -1,6 +1,18 @@
 
 # Changelog
 
+## v2026.12.15
+
+- PR #353 **Breaking:** `MP24RelaxSet` and `MP24StaticSet` start Pr, Nd, Pm, Sm and Tb sites without an oxidation state from the trivalent 4f spin moment (2, 3, 4, 5, 6 μB) instead of 0.6 μB, as `MatPESStaticSet` has done since #334; both sets use the same PBE_64 `_h` POTCARs. The five entries moved from `MatPESStaticSet.yaml` to `PBE64Base.yaml` (`MatPESStaticSet.CONFIG` is unchanged). User `MAGMOM`, site `magmom` and oxidation-state keys still take precedence; sets not built on `PBE64Base` are unchanged. MP24 energies for these elements are not directly comparable to earlier runs. Fixes #346. (by @TiigerChayaphol)
+- PR #344 `VaspInputSet.incar` estimated the k-point count of generating-vector (`Reciprocal`, `num_kpts=0`) KPOINTS as the product of the vector entries, usually 0, so ISMEAR=-5 was always replaced by 0 even when set explicitly. The count is now `round(1 / |det(kpts)|)`; Gamma/Monkhorst meshes and explicit lists are unchanged. Fixes #343. (by @shyuep)
+- PR #350 `EnumlibAdaptor` runs in the system temp directory instead of the CWD, so killed jobs no longer leave multi-GB `tmp*` directories behind; `timeout` is now one shared deadline over `enum.x`, `makestr.x` and `vasp.*` parsing, and the whole subprocess group is terminated on timeout; `vasp.*` files are read in numeric order; new opt-in `max_structures` caps the number of structures generated. Addresses materialsproject/pymatgen#4808. (by @bl3ck)
+- PR #341 JDFTx out files from optimizations driven by ASE through pyjdftx (no `IonicMinimize: Iter:` lines) parsed to a single structure with the input geometry, the last energy and no forces; every step is now kept. Trajectories now follow the cell when it changes without lattice minimization (pyjdftx variable-cell runs, constant-pressure MD), where frames after a cell change had wrong Cartesian coordinates. (by @benrich37)
+- PR #352 JDFTx named lattices with a body-, base- or face-centered `modification` now convert to the primitive cell JDFTx builds instead of raising `NotImplementedError`, so out files from such inputs parse. (by @benrich37)
+- PR #347 JDFTx inputs accept the new `AOmatrices` dump variable (shankar1729/jdftx#462); parsing of the dumped `aoOverlap`/`aoHamiltonian` files is not yet implemented. (by @benrich37)
+- PR #349 `BSPlotter.get_plot` no longer draws labels of close high-symmetry k-points on top of each other: `_set_unique_ticks` measures each label and moves overlapping ones down a line, and sets the x-axis to span the first to last tick. `BSPlotterProjected` gets the same fix (its `get_elt_projected_plots` and `get_projected_plots_dots_patom_pmorb` lose matplotlib's 5% side margins). Fixes #348. (by @hrushikesh-s)
+- PR #333 `Lattice.get_integer_index` returns Python ints instead of `np.int64`, so its result prints cleanly under numpy 2 and is JSON-serializable (fixes numpy reprs in robocrys descriptions, hackingmaterials/robocrystallographer#645). Values are unchanged. (by @computron)
+- PR #345 Updated the ATAT home page link in `mcsqs_caller`. (by @dgaines2)
+
 ## v2026.12.3
 
 - **Breaking:** The minimum supported Python is now 3.12 (was 3.11). (by @shyuep)
