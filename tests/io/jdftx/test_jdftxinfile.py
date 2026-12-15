@@ -1493,11 +1493,12 @@ def test_vibrations_configuration_range():
         JDFTXInfile.from_str(line.replace("iConfiguration 2", "iConfiguration -2"), dont_require_structure=True)
 
 
-def test_dump_hc():
-    """HC (JDFTx since 2025-09) is a dump variable."""
-    jif = JDFTXInfile.from_str("dump End HC\n", dont_require_structure=True)
-    assert jif["dump"] == [{"End": {"HC": True}}]
-    assert " ".join(str(jif).split()) == "dump End HC"
+@pytest.mark.parametrize("var", ["HC", "AOmatrices"])
+def test_dump_new_vars(var):
+    """Dump variables added to JDFTx recently: HC (2025-09) and AOmatrices (2026-12)."""
+    jif = JDFTXInfile.from_str(f"dump End {var}\n", dont_require_structure=True)
+    assert jif["dump"] == [{"End": {var: True}}]
+    assert " ".join(str(jif).split()) == f"dump End {var}"
 
 
 @pytest.mark.parametrize(
@@ -1623,17 +1624,17 @@ def test_jdftxstructure_lattice_conversion(value_str: str):
     tag_object = mft_lattice_tag.format_options[i]
     parsed_tag = tag_object.read("lattice", value_str)
     infile = JDFTXInfile.from_str("lattice " + value_str + "\n ion H 0.0 0.0 0.0 0", dont_require_structure=True)
+    structure = infile.to_pmg_structure(infile)
     if "modification" in parsed_tag:
-        with pytest.raises(NotImplementedError):
-            _ = infile.to_pmg_structure(infile)
-    else:
-        structure = infile.to_pmg_structure(infile)
-        for var in test_vars:
-            if var in parsed_tag:
-                should_be = parsed_tag[var]
-                if var in conv_vars:
-                    should_be *= bohr_to_ang
-                assert_same_value(float(getattr(structure.lattice, var)), float(should_be))
+        # Only checks that the pair converts (the sole check for Body-Centered Cubic and Tetragonal); the primitive
+        # cell's vectors are checked in test_centered_lattice_conversion
+        return
+    for var in test_vars:
+        if var in parsed_tag:
+            should_be = parsed_tag[var]
+            if var in conv_vars:
+                should_be *= bohr_to_ang
+            assert_same_value(float(getattr(structure.lattice, var)), float(should_be))
 
 
 def test_jdftxinfile_comparison():
@@ -2043,6 +2044,72 @@ def test_matrix_lattice_conversion():
     )
     written_matrix = [[written["lattice"][f"R{i}{j}"] for j in range(3)] for i in range(3)]
     np.testing.assert_allclose(written_matrix, expected.T / bohr_to_ang)
+
+
+@pytest.mark.parametrize(
+    ("lattice_str", "expected_rows"),
+    [
+        # Lattice vectors (bohr) that JDFTx's GridInfo::setLatticeVectors builds, with a != b != c so a transposed
+        # matrix or the wrong centering plane shows. Zeros are exact: JDFTx zeroes entries under 1e-8 bohr
+        ("Base-Centered Orthorhombic 1.0 1.2 1.4", [[0.5, 0.6, 0], [-0.5, 0.6, 0], [0, 0, 1.4]]),
+        ("Body-Centered Orthorhombic 1.0 1.2 1.4", [[-0.5, 0.6, 0.7], [0.5, -0.6, 0.7], [0.5, 0.6, -0.7]]),
+        ("Face-Centered Orthorhombic 1.0 1.2 1.4", [[0, 0.6, 0.7], [0.5, 0, 0.7], [0.5, 0.6, 0]]),
+        # beta != 90 shows a construction that assumes orthogonal axes
+        (
+            "Base-Centered Monoclinic 1.0 1.2 1.4 100",
+            [[0.5, 0.6, 0], [-0.5, 0.6, 0], [1.4 * np.cos(np.radians(100)), 0, 1.4 * np.sin(np.radians(100))]],
+        ),
+        # latt-scale scales the vectors of the centered cell
+        (
+            "Body-Centered Orthorhombic 1.0 1.2 1.4\nlatt-scale 1 2 3",
+            [[-0.5, 0.6, 0.7], [1, -1.2, 1.4], [1.5, 1.8, -2.1]],
+        ),
+    ],
+)
+def test_centered_lattice_conversion(lattice_str: str, expected_rows: list[list[float]]):
+    jif = JDFTXInfile.from_str(f"lattice {lattice_str}\n", dont_require_structure=True)
+    np.testing.assert_allclose(_infile_to_pmg_lattice(jif).matrix, np.array(expected_rows) * bohr_to_ang)
+
+
+@pytest.mark.parametrize(
+    "lattice",
+    [
+        # Every pair JDFTx rejects that `jif["lattice"] = ...` accepts (it doesn't check the format's options)
+        {"modification": "Body-Centered", "Monoclinic": True, "a": 10.0, "b": 11.0, "c": 12.0, "beta": 100.0},
+        {"modification": "Face-Centered", "Monoclinic": True, "a": 10.0, "b": 11.0, "c": 12.0, "beta": 100.0},
+        {"modification": "Face-Centered", "Tetragonal": True, "a": 10.0, "c": 7.0},
+        {"modification": "Base-Centered", "Tetragonal": True, "a": 10.0, "c": 7.0},
+        {"modification": "Base-Centered", "Cubic": True, "a": 10.0},
+        {"modification": "Fcc", "Cubic": True, "a": 10.0},
+    ],
+)
+def test_centered_lattice_rejects_combination_jdftx_does_not(lattice: dict[str, Any]):
+    jif = JDFTXInfile.from_str("lattice Cubic 10\n", dont_require_structure=True)
+    jif["lattice"] = lattice
+    with pytest.raises(ValueError, match="JDFTx does not allow lattice modification"):
+        _infile_to_pmg_lattice(jif)
+
+
+def test_centered_lattice_modification_ignores_case():
+    # JDFTx matches the modification name ignoring case
+    jif = JDFTXInfile.from_str("lattice Cubic 10\n", dont_require_structure=True)
+    jif["lattice"] = {"modification": "face-centered", "Cubic": True, "a": 10.0}
+    expected = JDFTXInfile.from_str("lattice Face-Centered Cubic 10\n", dont_require_structure=True)
+    np.testing.assert_array_equal(_infile_to_pmg_lattice(jif).matrix, _infile_to_pmg_lattice(expected).matrix)
+
+
+@pytest.mark.parametrize(
+    ("lattice_str", "zeroed"),
+    [
+        # c_x = c cos(beta) is -8.7e-9 bohr, under JDFTx's 1e-8 bohr threshold, which applies before latt-scale
+        ("Monoclinic 1 1 1 90.0000005\nlatt-scale 1 1 10", True),
+        # -1.75e-8 bohr (9.2e-9 Angstrom) is over it
+        ("Monoclinic 1 1 1 90.000001", False),
+    ],
+)
+def test_named_lattice_zeroes_tiny_entries(lattice_str: str, zeroed: bool):
+    jif = JDFTXInfile.from_str(f"lattice {lattice_str}\n", dont_require_structure=True)
+    assert (_infile_to_pmg_lattice(jif).matrix[2, 0] == 0) == zeroed
 
 
 def test_jdftxstructure_keeps_structure_species():

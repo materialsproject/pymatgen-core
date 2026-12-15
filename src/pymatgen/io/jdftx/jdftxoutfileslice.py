@@ -493,7 +493,9 @@ class JDFTXOutfileSlice(_OutputMSONable):
         """
         if self.jstrucs is not None:
             structures = [slc.structure for slc in self.jstrucs]
-            constant_lattice = self.constant_lattice if self.constant_lattice is not None else False
+            # The input can't show a cell changed outside JDFTx (e.g. by ASE through pyjdftx), so check the steps too
+            lattices = [s.lattice for s in structures]
+            constant_lattice = bool(self.constant_lattice) and all(lat == lattices[0] for lat in lattices[1:])
             frame_properties = [slc.properties for slc in self.jstrucs]
             self._trajectory = Trajectory.from_structures(
                 structures=structures,

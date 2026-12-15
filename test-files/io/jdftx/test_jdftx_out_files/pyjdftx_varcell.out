@@ -1,0 +1,757 @@
+Running "module reset". Resetting modules to system default. The following $MODULEPATH directories have been removed: /path/to/modules /opt/cray/pe/lmod/modulefiles/mpi/gnu/12.0/ofi/1.0/cray-mpich/8.0
+WARNING: Could not open log file 'output/jdftx.log' for writing, using standard output.
+
+*************** JDFTx 1.7.0 (git hash a646a7fb) ***************
+
+Start date and time: Sat Nov 29 12:44:56 2025
+Executable "/path/to/JDFTx/build-gpu/libjdftx_gpu.so" with empty command-line (run with -h or --help for command-line options).
+Running on hosts (process indices):  nid001737 (0)
+Divided in process groups (process indices):  0 (0)
+gpuInit: Found compatible cuda device 0 'NVIDIA A100-SXM4-40GB'
+gpuInit: Found compatible cuda device 1 'NVIDIA A100-SXM4-40GB'
+gpuInit: Found compatible cuda device 2 'NVIDIA A100-SXM4-40GB'
+gpuInit: Found compatible cuda device 3 'NVIDIA A100-SXM4-40GB'
+gpuInit: Selected device 0
+Resource initialization completed at t[s]:      2.44
+Run totals: 1 processes, 32 threads, 1 GPUs
+Memory pool size: 8192 MB (per process)
+
+------------------------ Initializing JDFTxWrapper -----------------------
+
+
+Input parsed successfully to the following command list (including defaults):
+
+basis kpoint-dependent
+coords-type Cartesian
+core-overlap-check vector
+coulomb-interaction Periodic
+davidson-band-ratio 1.1
+dump End None
+dump 
+dump-name $INPUT.$VAR
+elec-cutoff 20 100
+elec-eigen-algo Davidson
+elec-ex-corr gga-PBE
+elec-initial-charge 0.000000
+elec-n-bands 0 1
+electronic-minimize  \
+	dirUpdateScheme      FletcherReeves \
+	linminMethod         DirUpdateRecommended \
+	nIterations          100 \
+	history              15 \
+	knormThreshold       0 \
+	maxThreshold         no \
+	energyDiffThreshold  1e-08 \
+	nEnergyDiff          2 \
+	convergeAll          no \
+	alphaTstart          1 \
+	alphaTmin            1e-10 \
+	updateTestStepSize   yes \
+	alphaTreduceFactor   0.1 \
+	alphaTincreaseFactor 3 \
+	nAlphaAdjustMax      3 \
+	wolfeEnergy          0.0001 \
+	wolfeGradient        0.9 \
+	abortOnFailedStep    no \
+	fdTest               no
+exchange-regularization WignerSeitzTruncated
+fluid LinearPCM 298.000000 1.013250
+fluid-anion F- 0.1 MeanFieldLJ \
+	epsBulk 1 \
+	pMol 0 \
+	epsInf 1 \
+	Pvap 0 \
+	sigmaBulk 0 \
+	Rvdw 2.24877 \
+	Res 0 \
+	tauNuc 343133
+fluid-cation Na+ 0.1 MeanFieldLJ \
+	epsBulk 1 \
+	pMol 0 \
+	epsInf 1 \
+	Pvap 0 \
+	sigmaBulk 0 \
+	Rvdw 2.19208 \
+	Res 0 \
+	tauNuc 343133
+fluid-ex-corr lda-TF lda-PZ
+fluid-gummel-loop 10 1.000000e-05
+fluid-minimize  \
+	dirUpdateScheme      PolakRibiere \
+	linminMethod         DirUpdateRecommended \
+	nIterations          400 \
+	history              15 \
+	knormThreshold       1e-11 \
+	maxThreshold         no \
+	energyDiffThreshold  0 \
+	nEnergyDiff          2 \
+	convergeAll          no \
+	alphaTstart          1 \
+	alphaTmin            1e-10 \
+	updateTestStepSize   yes \
+	alphaTreduceFactor   0.1 \
+	alphaTincreaseFactor 3 \
+	nAlphaAdjustMax      6 \
+	wolfeEnergy          0.0001 \
+	wolfeGradient        0.9 \
+	abortOnFailedStep    no \
+	fdTest               no
+fluid-solvent H2O 55.338 ScalarEOS \
+	epsBulk 78.4 \
+	pMol 0.92466 \
+	epsInf 1.77 \
+	Pvap 1.06736e-10 \
+	sigmaBulk 4.62e-05 \
+	Rvdw 2.61727 \
+	Res 1.42 \
+	tauNuc 343133 \
+	poleEl 15 7 1
+forces-output-coords Positions
+ion O  20.330947390533122  20.972006055597713  19.041837891405038 1
+ion O  15.972426316957163  19.016570039924375  21.152307402272683 1
+ion O  17.970033578719395  16.852820118417402  16.814766182253024 1
+ion H  18.954610811458878  20.543586278466833  20.262503810056383 1
+ion H  21.909700318216800  20.572191720985291  19.936728325224230 1
+ion H  16.109943918442617  17.912304250820885  22.641044339009078 1
+ion H  16.264724699020316  17.881801229606154  19.671765779101726 1
+ion H  19.129524767850608  18.304005059033553  17.153311049953309 1
+ion H  17.102921512720123  17.287512817017490  15.229112249328415 1
+ion-species GBRV/$ID_pbe.uspp
+ion-width Ecut
+ionic-minimize  \
+	dirUpdateScheme      L-BFGS \
+	linminMethod         DirUpdateRecommended \
+	nIterations          0 \
+	history              15 \
+	knormThreshold       0.0001 \
+	maxThreshold         no \
+	energyDiffThreshold  1e-06 \
+	nEnergyDiff          2 \
+	convergeAll          no \
+	alphaTstart          1 \
+	alphaTmin            1e-10 \
+	updateTestStepSize   yes \
+	alphaTreduceFactor   0.1 \
+	alphaTincreaseFactor 3 \
+	nAlphaAdjustMax      3 \
+	wolfeEnergy          0.0001 \
+	wolfeGradient        0.9 \
+	abortOnFailedStep    no \
+	fdTest               no
+kpoint   0.500000000000   0.500000000000   0.500000000000  1.00000000000000
+kpoint-folding 2 2 2 
+latt-move-scale 1 1 1
+latt-scale 1 1 1 
+lattice  \
+	  37.794522516738922    0.000000000000000    0.000000000000000  \
+	   0.000000000000000   37.794522516738922    0.000000000000000  \
+	   0.000000000000000    0.000000000000000   37.794522516738922 
+lattice-minimize  \
+	dirUpdateScheme      L-BFGS \
+	linminMethod         DirUpdateRecommended \
+	nIterations          0 \
+	history              15 \
+	knormThreshold       0 \
+	maxThreshold         no \
+	energyDiffThreshold  1e-06 \
+	nEnergyDiff          2 \
+	convergeAll          no \
+	alphaTstart          1 \
+	alphaTmin            1e-10 \
+	updateTestStepSize   yes \
+	alphaTreduceFactor   0.1 \
+	alphaTincreaseFactor 3 \
+	nAlphaAdjustMax      3 \
+	wolfeEnergy          0.0001 \
+	wolfeGradient        0.9 \
+	abortOnFailedStep    no \
+	fdTest               no
+lcao-params -1 1e-06 0.001
+pcm-variant CANDLE
+perturb-minimize  \
+	nIterations            0 \
+	algorithm              MINRES \
+	residualTol            0.0001 \
+	residualDiffThreshold  0.0001 \
+	CGBypass               no \
+	recomputeResidual      no
+spintype no-spin
+subspace-rotation-factor 1 yes
+symmetries automatic
+symmetry-threshold 0.0001
+
+
+
+---------- Setting up symmetries ----------
+
+Found 48 point-group symmetries of the bravais lattice
+Found 1 space-group symmetries with basis
+Applied RMS atom displacement 0 bohrs to make symmetries exact.
+
+---------- Initializing the Grid ----------
+R = 
+[      37.7945            0            0  ]
+[            0      37.7945            0  ]
+[            0            0      37.7945  ]
+unit cell volume = 53986.7
+G =
+[   0.166246          0          0  ]
+[          0   0.166246          0  ]
+[          0          0   0.166246  ]
+Minimum fftbox size, Smin = [  172  172  172  ]
+Chosen fftbox size, S = [  180  180  180  ]
+
+---------- Initializing tighter grid for wavefunction operations ----------
+R = 
+[      37.7945            0            0  ]
+[            0      37.7945            0  ]
+[            0            0      37.7945  ]
+unit cell volume = 53986.7
+G =
+[   0.166246          0          0  ]
+[          0   0.166246          0  ]
+[          0          0   0.166246  ]
+Minimum fftbox size, Smin = [  156  156  156  ]
+Chosen fftbox size, S = [  160  160  160  ]
+
+---------- Exchange Correlation functional ----------
+Initalized PBE GGA exchange.
+Initalized PBE GGA correlation.
+
+---------- Setting up pseudopotentials ----------
+Width of ionic core gaussian charges (only for fluid interactions / plotting) set to 0.397384
+
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV/o_pbe.uspp':
+  Title: O.  Created by USPP 7.3.6 on 3-2-2014
+  Reference state energy: -15.894388.  6 valence electrons in orbitals:
+    |200>  occupation: 2  eigenvalue: -0.878823
+    |210>  occupation: 4  eigenvalue: -0.332131
+  lMax: 2  lLocal: 2  QijEcut: 6
+  5 projectors sampled on a log grid with 511 points:
+    l: 0  eig: -0.878823  rCut: 1.25
+    l: 0  eig: 0.000000  rCut: 1.25
+    l: 1  eig: -0.332132  rCut: 1.25
+    l: 1  eig: 0.000000  rCut: 1.25
+    l: 2  eig: 1.000000  rCut: 1.25
+  Partial core density with radius 0.7
+  Transforming core density to a uniform radial grid of dG=0.02 with 1301 points.
+  Transforming local potential to a uniform radial grid of dG=0.02 with 1301 points.
+  Transforming nonlocal projectors to a uniform radial grid of dG=0.02 with 432 points.
+  Transforming density augmentations to a uniform radial grid of dG=0.02 with 1301 points.
+  Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
+  Core radius for overlap checks: 1.25 bohrs.
+
+Reading pseudopotential file '/path/to/JDFTx/build-gpu/pseudopotentials/GBRV/h_pbe.uspp':
+  Title: H.  Created by USPP 7.3.6 on 2-4-15
+  Reference state energy: -0.458849.  1 valence electrons in orbitals:
+    |100>  occupation: 1  eigenvalue: -0.238595
+  lMax: 0  lLocal: 1  QijEcut: 6
+  2 projectors sampled on a log grid with 395 points:
+    l: 0  eig: -0.238595  rCut: 1.2
+    l: 0  eig: 1.000000  rCut: 1.2
+  Transforming local potential to a uniform radial grid of dG=0.02 with 1301 points.
+  Transforming nonlocal projectors to a uniform radial grid of dG=0.02 with 432 points.
+  Transforming density augmentations to a uniform radial grid of dG=0.02 with 1301 points.
+  Transforming atomic orbitals to a uniform radial grid of dG=0.02 with 432 points.
+  Core radius for overlap checks: 1.20 bohrs.
+
+Initialized 2 species with 9 total atoms.
+
+Folded 1 k-points by 2x2x2 to 8 k-points.
+
+---------- Setting up k-points, bands, fillings ----------
+Adding inversion symmetry to k-mesh for non-inversion-symmetric unit cell.
+Reduced to 4 k-points under symmetry. 
+Computing the number of bands and number of electrons
+Calculating initial fillings.
+nElectrons:  24.000000   nBands: 12   nStates: 4
+
+----- Setting up reduced wavefunction bases (one per k-point) -----
+average nbasis = 230687.000 , ideal nbasis = 230635.194
+
+Initializing DFT-D2 calculator for fluid / solvation:
+	 O:  C6:   12.14 Eh-a0^6  R0: 2.536 a0
+	 H:  C6:    2.43 Eh-a0^6  R0: 1.892 a0
+
+---------- Setting up ewald sum ----------
+Optimum gaussian width for ewald sums = 10.454386 bohr.
+Real space sum over 729 unit cells with max indices [  4  4  4  ]
+Reciprocal space sum over 3375 terms with max indices [  7  7  7  ]
+
+---------- Allocating electronic variables ----------
+Initializing wave functions:  linear combination of atomic orbitals
+O pseudo-atom occupations:   s ( 2 )  p ( 4 )
+H pseudo-atom occupations:   s ( 1 )
+	FillingsUpdate:  mu: -0.000000000  nElectrons: 24.000000
+LCAOMinimize: Iter:   0  Etot: -51.2498097029958615  |grad|_K:  2.134e-02  alpha:  1.000e+00
+	FillingsUpdate:  mu: -0.014332869  nElectrons: 24.000000
+LCAOMinimize: Iter:   1  Etot: -51.4281371265592355  |grad|_K:  1.326e-03  alpha:  4.915e-01  linmin: -3.688e-01  cgtest:  5.606e-01  t[s]:      9.87
+LCAOMinimize: Encountered beta<0, resetting CG.
+	FillingsUpdate:  mu: -0.016917428  nElectrons: 24.000000
+LCAOMinimize: Iter:   2  Etot: -51.4290577003324003  |grad|_K:  4.349e-04  alpha:  7.347e-01  linmin:  3.181e-02  cgtest: -1.086e-01  t[s]:     10.13
+	FillingsUpdate:  mu: -0.015724001  nElectrons: 24.000000
+LCAOMinimize: Iter:   3  Etot: -51.4291347831064058  |grad|_K:  7.158e-05  alpha:  5.923e-01  linmin: -2.204e-03  cgtest:  3.766e-01  t[s]:     10.39
+LCAOMinimize: Encountered beta<0, resetting CG.
+LCAOMinimize: None of the convergence criteria satisfied after 3 iterations.
+----- createFluidSolver() ----- (Fluid-side solver setup)
+   Initializing fluid molecule 'H2O'
+     Initializing site 'O'
+       Electron density: proportional to exp(-r/0.36935)*erfc((r-0.51523)/0.36823) with norm 6.826
+       Charge density: gaussian nuclear width 0.478731 with net site charge 0.826
+       Polarizability: cuspless exponential with width 0.32 and norm 3.73
+       Hard sphere radius: 2.57003 bohrs
+       Positions in reference frame:
+         [ +0.000000 +0.000000 +0.000000 ]
+     Initializing site 'H'
+       Electron density: proportional to exp(-r/0.34641)*erfc((r-0)/0.390882) with norm 0.587
+       Charge density: gaussian nuclear width 0.377945 with net site charge -0.413
+       Polarizability: cuspless exponential with width 0.39 and norm 3.3
+       Positions in reference frame:
+         [ +0.000000 -1.441945 +1.122523 ]
+         [ +0.000000 +1.441945 +1.122523 ]
+     Net charge: 0   dipole magnitude: 0.927204
+     Initializing spherical shell mfKernel with radius 2.61727 Bohr
+     deltaS corrections:
+       site 'O': -7.54299
+       site 'H': -6.83917
+   Initializing fluid molecule 'Na+'
+     Initializing site 'Na'
+       Electron density: proportional to exp(-r/0.19682)*erfc((r-0.71491)/0.41314) with norm 8.1383
+       Charge density: gaussian nuclear width 0.365347 with net site charge -1
+       Hard sphere radius: 1.86327 bohrs
+       Positions in reference frame:
+         [ +0.000000 +0.000000 +0.000000 ]
+     Net charge: -1   dipole magnitude: 0
+     Initializing gaussian mfKernel with width: 1.55004 Bohr
+     deltaS corrections:
+       site 'Na': -22.3555
+   Initializing fluid molecule 'F-'
+     Initializing site 'F'
+       Electron density: proportional to exp(-r/0.38886)*erfc((r-0)/0.438782) with norm 8
+       Charge density: gaussian nuclear width 0.374796 with net site charge 1
+       Hard sphere radius: 2.39995 bohrs
+       Positions in reference frame:
+         [ +0.000000 +0.000000 +0.000000 ]
+     Net charge: 1   dipole magnitude: 0
+     Initializing gaussian mfKernel with width: 1.59012 Bohr
+     deltaS corrections:
+       site 'F': -9.04335
+
+Correction to mu due to finite nuclear width = -0.000441087
+   Cavity determined by nc: 0.00142 and sigma: 0.707107
+   Nonlocal vdW cavity from gaussian model electron density with norm = 8 and sigma = 0.993594 bohr
+   Charge asymmetry in cavity with sensitivity pCavity = 36.5 e-bohr/Eh
+   Electrostatic cavity expanded by eta = 1.46 bohrs
+   Weighted density cavitation model constrained by Nbulk: 0.0049383 bohr^-3, Pvap: 3.14029 kPa, Rvdw: 2.61727 bohr and sigmaBulk: 4.62e-05 Eh/bohr^2 at T: 298 K.
+   Weighted density dispersion model using vdW pair potentials with single solvent site with sqrtC6eff: 0.77 SI.
+
+
+---- Citations for features of the code used in this run ----
+
+   Software package:
+      R. Sundararaman, K. Letchworth-Weaver, K.A. Schwarz, D. Gunceler, Y. Ozhabes and T.A. Arias, 'JDFTx: software for joint density-functional theory', SoftwareX 6, 278 (2017)
+
+   gga-PBE exchange-correlation functional:
+      J.P. Perdew, K. Burke and M. Ernzerhof, Phys. Rev. Lett. 77, 3865 (1996)
+
+   Pseudopotentials:
+      KF Garrity, JW Bennett, KM Rabe and D Vanderbilt, Comput. Mater. Sci. 81, 446 (2014)
+
+   DFT-D2 dispersion correction:
+      S. Grimme, J. Comput. Chem. 27, 1787 (2006)
+
+   Charge-asymmetric nonlocally-determined local-electric (CANDLE) solvation model:
+      R. Sundararaman and W.A. Goddard III, J. Chem. Phys. 142, 064107 (2015)
+
+   Total energy minimization:
+      T.A. Arias, M.C. Payne and J.D. Joannopoulos, Phys. Rev. Lett. 69, 1077 (1992)
+
+This list may not be complete. Please suggest additional citations or
+report any other bugs at https://github.com/shankar1729/jdftx/issues
+
+Initialization completed successfully at t[s]:     10.95
+
+
+--------- Lattice Minimization ---------
+Fluid solver invoked on fresh (random / LCAO) wavefunctions
+Running a vacuum solve first:
+
+-------- Initial electronic minimization -----------
+ElecMinimize: Iter:   0  Etot: -51.429134783106413  |grad|_K:  2.272e-04  alpha:  1.000e+00
+ElecMinimize: Iter:   1  Etot: -51.765066588506073  |grad|_K:  7.852e-05  alpha:  5.844e-01  linmin: -1.548e-02  t[s]:     11.42
+ElecMinimize: Iter:   2  Etot: -51.810540203119118  |grad|_K:  4.480e-05  alpha:  6.606e-01  linmin: -5.563e-03  t[s]:     11.67
+ElecMinimize: Iter:   3  Etot: -51.825570853958972  |grad|_K:  2.190e-05  alpha:  6.731e-01  linmin:  3.403e-03  t[s]:     11.92
+ElecMinimize: Iter:   4  Etot: -51.829667238290867  |grad|_K:  1.060e-05  alpha:  7.732e-01  linmin: -1.768e-03  t[s]:     12.16
+ElecMinimize: Iter:   5  Etot: -51.830776604145385  |grad|_K:  5.749e-06  alpha:  8.900e-01  linmin:  2.505e-03  t[s]:     12.40
+ElecMinimize: Iter:   6  Etot: -51.831066869039944  |grad|_K:  3.451e-06  alpha:  7.949e-01  linmin: -5.014e-04  t[s]:     12.65
+ElecMinimize: Iter:   7  Etot: -51.831164594756018  |grad|_K:  1.976e-06  alpha:  7.404e-01  linmin:  3.040e-04  t[s]:     12.90
+ElecMinimize: Iter:   8  Etot: -51.831196466332166  |grad|_K:  1.070e-06  alpha:  7.371e-01  linmin: -2.619e-04  t[s]:     13.16
+ElecMinimize: Iter:   9  Etot: -51.831206086950708  |grad|_K:  5.941e-07  alpha:  7.589e-01  linmin:  8.884e-05  t[s]:     13.40
+ElecMinimize: Iter:  10  Etot: -51.831209307346178  |grad|_K:  3.153e-07  alpha:  8.240e-01  linmin: -9.851e-05  t[s]:     13.66
+ElecMinimize: Iter:  11  Etot: -51.831210249619822  |grad|_K:  1.755e-07  alpha:  8.561e-01  linmin:  2.915e-05  t[s]:     13.90
+ElecMinimize: Iter:  12  Etot: -51.831210515065294  |grad|_K:  1.057e-07  alpha:  7.781e-01  linmin: -1.772e-05  t[s]:     14.15
+ElecMinimize: Iter:  13  Etot: -51.831210607926458  |grad|_K:  6.479e-08  alpha:  7.510e-01  linmin:  1.234e-05  t[s]:     14.43
+ElecMinimize: Iter:  14  Etot: -51.831210643663383  |grad|_K:  3.556e-08  alpha:  7.689e-01  linmin: -7.880e-06  t[s]:     14.68
+ElecMinimize: Iter:  15  Etot: -51.831210655539259  |grad|_K:  1.943e-08  alpha:  8.481e-01  linmin:  3.901e-06  t[s]:     14.93
+ElecMinimize: Iter:  16  Etot: -51.831210659320242  |grad|_K:  1.135e-08  alpha:  9.044e-01  linmin: -4.337e-07  t[s]:     15.17
+ElecMinimize: Iter:  17  Etot: -51.831210660491230  |grad|_K:  7.289e-09  alpha:  8.213e-01  linmin: -1.764e-05  t[s]:     15.41
+ElecMinimize: Converged (|Delta Etot|<1.000000e-08 for 2 iters).
+Setting wave functions to eigenvectors of Hamiltonian
+Vacuum energy after initial minimize, Etot = -51.831210660491230
+
+
+-------- Electronic minimization -----------
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974834 of unit cell:	Completed after 0 iterations at t[s]:     57.10
+ElecMinimize: Iter:   0  Etot: -51.848457446879593  |grad|_K:  6.583e-08  alpha:  1.000e+00
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974834 of unit cell:	Completed after 0 iterations at t[s]:     57.36
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974834 of unit cell:	Completed after 0 iterations at t[s]:     57.48
+ElecMinimize: Iter:   1  Etot: -51.848457482640626  |grad|_K:  3.293e-08  alpha:  7.452e-01  linmin:  3.181e-06  t[s]:     57.63
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974834 of unit cell:	Completed after 0 iterations at t[s]:     57.72
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974834 of unit cell:	Completed after 0 iterations at t[s]:     57.83
+ElecMinimize: Iter:   2  Etot: -51.848457491480374  |grad|_K:  1.646e-08  alpha:  7.360e-01  linmin:  7.443e-06  t[s]:     57.97
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974834 of unit cell:	Completed after 0 iterations at t[s]:     58.05
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974834 of unit cell:	Completed after 0 iterations at t[s]:     58.17
+ElecMinimize: Iter:   3  Etot: -51.848457494516111  |grad|_K:  9.466e-09  alpha:  1.012e+00  linmin: -2.041e-05  t[s]:     58.31
+ElecMinimize: Converged (|Delta Etot|<1.000000e-08 for 2 iters).
+Setting wave functions to eigenvectors of Hamiltonian
+# Lattice vectors:
+R = 
+[      37.7945            0            0  ]
+[            0      37.7945            0  ]
+[            0            0      37.7945  ]
+unit cell volume = 53986.7
+
+# Strain tensor in Cartesian coordinates:
+[            0            0            0  ]
+[            0            0            0  ]
+[            0            0            0  ]
+
+# Stress tensor in Cartesian coordinates [Eh/a0^3]:
+[ -2.90841e-08 -7.94717e-09 -2.70213e-09  ]
+[ -7.94717e-09 -1.67795e-08  5.60579e-09  ]
+[ -2.70213e-09  5.60579e-09 -2.85605e-08  ]
+
+# Ionic positions in cartesian coordinates:
+ion O  20.331340258288222  20.971774397542127  19.042153205111561 1
+ion O  15.972265214679094  19.015951786799416  21.153008910296371 1
+ion O  17.969292514916820  16.853410201016004  16.814332936011187 1
+ion H  18.954425119922316  20.543351429761397  20.262606774934653 1
+ion H  21.910429458760337  20.572373104033812  19.936913826028213 1
+ion H  16.109718477133750  17.912035408110828  22.641519837213625 1
+ion H  16.264976018912321  17.881704563277644  19.671620122921173 1
+ion H  19.129563042448780  18.304230740806890  17.153511533407070 1
+ion H  17.102764623782434  17.287398807582480  15.228593447157079 1
+
+# Forces in Cartesian coordinates:
+force O  -0.001131123715192  -0.000664638592730  -0.001372329531440 1
+force O   0.000190501868231   0.000443595655512  -0.002293856068151 1
+force O  -0.001020832242060   0.001108228947117   0.000912165037363 1
+force H  -0.000014165823108  -0.000091708370203  -0.000003254240696 1
+force H   0.000220732583851   0.000105646894007   0.000033310639610 1
+force H  -0.000097063427619  -0.000156399292635   0.000245439122064 1
+force H   0.000097247148049   0.000020694395891   0.000007832215540 1
+force H  -0.000031703061917   0.000058677190419   0.000073153518921 1
+force H  -0.000065281058864  -0.000042577395758  -0.000228054419668 1
+
+# Energy components:
+   A_diel =       -0.0229818891122948
+   Eewald =       36.2042808400737499
+       EH =       79.8376790803507248
+     Eloc =     -186.7751021858323099
+      Enl =        6.7037985458092857
+      Exc =      -13.0704881080501387
+ Exc_core =        0.1951514361889697
+       KE =       25.0792047860559073
+-------------------------------------
+     Etot =      -51.8484574945161114
+
+
+#--- Lowdin population analysis ---
+# oxidation-state O -0.754 -0.753 -0.754
+# oxidation-state H +0.394 +0.458 +0.459 +0.395 +0.394 +0.459
+
+
+-------- Electronic minimization -----------
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974835 of unit cell:	Completed after 1 iterations at t[s]:     58.84
+ElecMinimize: Iter:   0  Etot: -51.848456723928003  |grad|_K:  3.295e-07  alpha:  1.000e+00
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974831 of unit cell:	Completed after 2 iterations at t[s]:     59.09
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974833 of unit cell:	Completed after 0 iterations at t[s]:     59.20
+ElecMinimize: Iter:   1  Etot: -51.848457874875976  |grad|_K:  3.551e-07  alpha:  4.036e-01  linmin:  6.395e-01  t[s]:     59.34
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974832 of unit cell:	Completed after 0 iterations at t[s]:     59.43
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974833 of unit cell:	Completed after 0 iterations at t[s]:     59.54
+ElecMinimize: Iter:   2  Etot: -51.848457878772528  |grad|_K:  3.462e-07  alpha:  1.106e-01  linmin:  1.959e-07  t[s]:     59.68
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974833 of unit cell:	Completed after 1 iterations at t[s]:     59.78
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974833 of unit cell:	Completed after 0 iterations at t[s]:     59.89
+ElecMinimize: 	Step increased Etot by 5.418852e-07, reducing alpha to 2.050564e-03.
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974833 of unit cell:	Completed after 0 iterations at t[s]:     60.13
+ElecMinimize: 	Step increased Etot by 5.555352e-07, reducing alpha to 2.050564e-04.
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974833 of unit cell:	Completed after 0 iterations at t[s]:     60.35
+ElecMinimize: 	Step increased Etot by 5.569854e-07, reducing alpha to 2.050564e-05.
+ElecMinimize: 	Step failed to reduce Etot after 3 attempts. Quitting step.
+ElecMinimize: 	Undoing step.
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974833 of unit cell:	Completed after 0 iterations at t[s]:     60.59
+ElecMinimize: 	Step failed: resetting search direction.
+ElecMinimize: Iter:   3  Etot: -51.848457321770894  |grad|_K:  1.019e-07  alpha:  2.051e-05
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974833 of unit cell:	Completed after 0 iterations at t[s]:     60.82
+ElecMinimize: 	Predicted alpha/alphaT>3.000000, increasing alphaT to 3.316662e-01.
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974832 of unit cell:	Completed after 0 iterations at t[s]:     60.93
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974832 of unit cell:	Completed after 0 iterations at t[s]:     61.04
+ElecMinimize: Iter:   4  Etot: -51.848457394323802  |grad|_K:  4.370e-08  alpha:  6.308e-01  linmin:  1.081e-07  t[s]:     61.18
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974832 of unit cell:	Completed after 0 iterations at t[s]:     61.27
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974832 of unit cell:	Completed after 0 iterations at t[s]:     61.38
+ElecMinimize: Iter:   5  Etot: -51.848457414376661  |grad|_K:  2.023e-08  alpha:  9.481e-01  linmin: -3.849e-05  t[s]:     61.53
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974832 of unit cell:	Completed after 0 iterations at t[s]:     61.61
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974832 of unit cell:	Completed after 0 iterations at t[s]:     61.72
+ElecMinimize: Iter:   6  Etot: -51.848457419054625  |grad|_K:  1.236e-08  alpha:  1.032e+00  linmin: -6.978e-05  t[s]:     61.89
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974832 of unit cell:	Completed after 0 iterations at t[s]:     61.98
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974832 of unit cell:	Completed after 0 iterations at t[s]:     62.09
+ElecMinimize: Iter:   7  Etot: -51.848457420345795  |grad|_K:  6.529e-09  alpha:  7.639e-01  linmin: -1.614e-05  t[s]:     62.24
+ElecMinimize: Converged (|Delta Etot|<1.000000e-08 for 2 iters).
+Setting wave functions to eigenvectors of Hamiltonian
+# Lattice vectors:
+R = 
+[      37.7945            0            0  ]
+[            0      37.7945            0  ]
+[            0            0      37.7945  ]
+unit cell volume = 53986.7
+
+# Strain tensor in Cartesian coordinates:
+[            0            0            0  ]
+[            0            0            0  ]
+[            0            0            0  ]
+
+# Stress tensor in Cartesian coordinates [Eh/a0^3]:
+[ -1.06725e-08 -9.84574e-09  9.18314e-10  ]
+[ -9.84574e-09  1.18301e-09  4.95701e-10  ]
+[  9.18314e-10  4.95701e-10 -9.76759e-09  ]
+
+# Ionic positions in cartesian coordinates:
+ion O  20.331292317784381  20.971749076461286  19.042094069799724 1
+ion O  15.972272177187900  19.015973794480477  21.152910665818194 1
+ion O  17.969250729748946  16.853453611281616  16.814371062519072 1
+ion H  18.954424154756449  20.543342973432058  20.262606379904554 1
+ion H  21.910452079723704  20.572382798434244  19.936918079160321 1
+ion H  16.109709501474839  17.912018836576458  22.641545410145124 1
+ion H  16.264984713830238  17.881708144056230  19.671623528444286 1
+ion H  19.129559649457438  18.304235107827409  17.153518001761785 1
+ion H  17.102758699714094  17.287394708719805  15.228571440324172 1
+
+# Forces in Cartesian coordinates:
+force O  -0.000022074379882  -0.000063204526806  -0.000053550984344 1
+force O   0.000027819855096  -0.000078924387046  -0.000076327387646 1
+force O  -0.000077658469912   0.000117671453012   0.000001072603958 1
+force H  -0.000029413731116  -0.000085105128251  -0.000022371893173 1
+force H   0.000123182340756   0.000099865889722  -0.000012133296163 1
+force H  -0.000089846911729  -0.000074120635962   0.000107942412958 1
+force H   0.000089171910565   0.000020483567666  -0.000016347706181 1
+force H  -0.000033795014760   0.000051212734740   0.000074317934476 1
+force H  -0.000029106256167  -0.000032613122668  -0.000152563172060 1
+
+# Energy components:
+   A_diel =       -0.0229522248632046
+   Eewald =       36.2045782301763239
+       EH =       79.8345113744865102
+     Eloc =     -186.7706449107721198
+      Enl =        6.7031041398754958
+      Exc =      -13.0699374011302307
+ Exc_core =        0.1951514383374725
+       KE =       25.0777319335439586
+-------------------------------------
+     Etot =      -51.8484574203457953
+
+
+#--- Lowdin population analysis ---
+# oxidation-state O -0.754 -0.753 -0.753
+# oxidation-state H +0.394 +0.458 +0.459 +0.395 +0.394 +0.459
+
+
+-------- Electronic minimization -----------
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974838 of unit cell:	Completed after 3 iterations at t[s]:     63.87
+ElecMinimize: Iter:   0  Etot: -51.848447153100253  |grad|_K:  1.280e-06  alpha:  1.000e+00
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974837 of unit cell:	Completed after 1 iterations at t[s]:     64.11
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974837 of unit cell:	Completed after 1 iterations at t[s]:     64.24
+ElecMinimize: Iter:   1  Etot: -51.848457434485049  |grad|_K:  3.430e-07  alpha:  5.619e-01  linmin:  1.679e-01  t[s]:     64.38
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974838 of unit cell:	Completed after 1 iterations at t[s]:     64.47
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974838 of unit cell:	Completed after 0 iterations at t[s]:     64.59
+ElecMinimize: Iter:   2  Etot: -51.848457669290475  |grad|_K:  1.332e-07  alpha:  3.367e-01  linmin: -3.311e-01  t[s]:     64.73
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974838 of unit cell:	Completed after 0 iterations at t[s]:     64.81
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974838 of unit cell:	Completed after 0 iterations at t[s]:     64.92
+ElecMinimize: Iter:   3  Etot: -51.848457823072813  |grad|_K:  7.948e-08  alpha:  6.903e-01  linmin:  1.126e-05  t[s]:     65.09
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974838 of unit cell:	Completed after 0 iterations at t[s]:     65.18
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974838 of unit cell:	Completed after 0 iterations at t[s]:     65.29
+ElecMinimize: Iter:   4  Etot: -51.848457881102497  |grad|_K:  4.806e-08  alpha:  8.296e-01  linmin:  9.058e-07  t[s]:     65.44
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974837 of unit cell:	Completed after 0 iterations at t[s]:     65.53
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974838 of unit cell:	Completed after 0 iterations at t[s]:     65.64
+ElecMinimize: Iter:   5  Etot: -51.848457900083126  |grad|_K:  2.714e-08  alpha:  7.422e-01  linmin:  1.581e-06  t[s]:     65.78
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974837 of unit cell:	Completed after 0 iterations at t[s]:     65.86
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974837 of unit cell:	Completed after 0 iterations at t[s]:     65.98
+ElecMinimize: Iter:   6  Etot: -51.848457906433993  |grad|_K:  1.606e-08  alpha:  7.788e-01  linmin:  6.791e-06  t[s]:     66.12
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974837 of unit cell:	Completed after 0 iterations at t[s]:     66.20
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974837 of unit cell:	Completed after 0 iterations at t[s]:     66.32
+ElecMinimize: Iter:   7  Etot: -51.848457908574474  |grad|_K:  9.462e-09  alpha:  7.498e-01  linmin:  6.243e-05  t[s]:     66.48
+ElecMinimize: Converged (|Delta Etot|<1.000000e-08 for 2 iters).
+Setting wave functions to eigenvectors of Hamiltonian
+# Lattice vectors:
+R = 
+[      37.8004            0            0  ]
+[            0      37.7939            0  ]
+[            0            0      37.7999  ]
+unit cell volume = 54001.9
+
+# Strain tensor in Cartesian coordinates:
+[  0.000156784            0            0  ]
+[            0 -1.73791e-05            0  ]
+[            0            0  0.000143491  ]
+
+# Stress tensor in Cartesian coordinates [Eh/a0^3]:
+[  1.07676e-08 -9.96512e-09 -7.43779e-10  ]
+[ -9.96512e-09  2.40655e-08  3.45978e-09  ]
+[ -7.43779e-10  3.45978e-09  1.30825e-08  ]
+
+# Ionic positions in cartesian coordinates:
+ion O  20.331292317784378  20.971749076461286  19.042094069799720 1
+ion O  15.972272177187900  19.015973794480480  21.152910665818190 1
+ion O  17.969250729748946  16.853453611281619  16.814371062519072 1
+ion H  18.954424154756449  20.543342973432061  20.262606379904547 1
+ion H  21.910452079723704  20.572382798434241  19.936918079160321 1
+ion H  16.109709501474839  17.912018836576458  22.641545410145120 1
+ion H  16.264984713830234  17.881708144056230  19.671623528444282 1
+ion H  19.129559649457438  18.304235107827406  17.153518001761782 1
+ion H  17.102758699714091  17.287394708719805  15.228571440324171 1
+
+# Forces in Cartesian coordinates:
+force O   0.000093206874801  -0.000231219653513   0.000127867178963 1
+force O   0.000177598090001  -0.000101676203550  -0.000048915060345 1
+force O   0.000035989125488  -0.000004204567492   0.000205917757190 1
+force H  -0.000023674290788  -0.000079778162299  -0.000045549838940 1
+force H   0.000141308025184   0.000112393915957  -0.000043058572165 1
+force H  -0.000136543411776  -0.000079103429476   0.000108337067937 1
+force H   0.000059939088066   0.000023490428803   0.000001118739832 1
+force H  -0.000055849138990   0.000035972145170   0.000052801788036 1
+force H  -0.000048023209103  -0.000027266086579  -0.000166539938747 1
+
+# Energy components:
+   A_diel =       -0.0229489930387017
+   Eewald =       36.2065445708365345
+       EH =       79.8330477335202744
+     Eloc =     -186.7687335676583302
+      Enl =        6.7018665966351465
+      Exc =      -13.0692295129630462
+ Exc_core =        0.1951513573694942
+       KE =       25.0758439067241596
+-------------------------------------
+     Etot =      -51.8484579085744741
+
+
+#--- Lowdin population analysis ---
+# oxidation-state O -0.754 -0.752 -0.753
+# oxidation-state H +0.394 +0.458 +0.459 +0.394 +0.394 +0.459
+
+
+-------- Electronic minimization -----------
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 2 iterations at t[s]:     68.09
+ElecMinimize: Iter:   0  Etot: -51.848457017412386  |grad|_K:  3.177e-07  alpha:  1.000e+00
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     68.36
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     68.47
+ElecMinimize: Iter:   1  Etot: -51.848457817811216  |grad|_K:  1.080e-07  alpha:  7.161e-01  linmin: -8.646e-07  t[s]:     68.61
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     68.70
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 1 iterations at t[s]:     68.82
+ElecMinimize: 	Step increased Etot by 3.757360e-07, reducing alpha to 1.075286e-01.
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     69.04
+ElecMinimize: 	Step increased Etot by 2.075065e-07, reducing alpha to 1.075286e-02.
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     69.28
+ElecMinimize: 	Step increased Etot by 2.030622e-07, reducing alpha to 1.075286e-03.
+ElecMinimize: 	Step failed to reduce Etot after 3 attempts. Quitting step.
+ElecMinimize: 	Undoing step.
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     69.50
+ElecMinimize: 	Step failed: resetting search direction.
+ElecMinimize: Iter:   2  Etot: -51.848457614786071  |grad|_K:  1.545e-07  alpha:  1.075e-03
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     69.75
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     69.86
+ElecMinimize: Iter:   3  Etot: -51.848457806947927  |grad|_K:  8.330e-08  alpha:  7.269e-01  linmin:  9.684e-07  t[s]:     70.00
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 1 iterations at t[s]:     70.10
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     70.21
+ElecMinimize: 	Step increased Etot by 2.363469e-07, reducing alpha to 9.480254e-03.
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     70.43
+ElecMinimize: 	Step increased Etot by 2.296644e-07, reducing alpha to 9.480254e-04.
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     70.67
+ElecMinimize: 	Step increased Etot by 2.290505e-07, reducing alpha to 9.480254e-05.
+ElecMinimize: 	Step failed to reduce Etot after 3 attempts. Quitting step.
+ElecMinimize: 	Undoing step.
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     70.89
+ElecMinimize: 	Step failed: resetting search direction.
+ElecMinimize: Iter:   4  Etot: -51.848457577904256  |grad|_K:  1.266e-07  alpha:  9.480e-05
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     71.14
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     71.25
+ElecMinimize: Iter:   5  Etot: -51.848457689904023  |grad|_K:  6.234e-08  alpha:  6.312e-01  linmin: -3.683e-06  t[s]:     71.39
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     71.48
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     71.59
+ElecMinimize: Iter:   6  Etot: -51.848457742032650  |grad|_K:  3.628e-08  alpha:  1.211e+00  linmin: -5.366e-06  t[s]:     71.73
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     71.82
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     71.93
+ElecMinimize: Iter:   7  Etot: -51.848457755705383  |grad|_K:  2.325e-08  alpha:  9.382e-01  linmin: -8.564e-06  t[s]:     72.08
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     72.16
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     72.27
+ElecMinimize: Iter:   8  Etot: -51.848457760510236  |grad|_K:  1.168e-08  alpha:  8.029e-01  linmin: -2.416e-06  t[s]:     72.48
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     72.57
+	Linear fluid (dielectric constant: 78.4, screening length: 18.1627 Bohr) occupying 0.974836 of unit cell:	Completed after 0 iterations at t[s]:     72.68
+ElecMinimize: Iter:   9  Etot: -51.848457761881050  |grad|_K:  5.860e-09  alpha:  9.083e-01  linmin:  1.878e-04  t[s]:     72.82
+ElecMinimize: Converged (|Delta Etot|<1.000000e-08 for 2 iters).
+Setting wave functions to eigenvectors of Hamiltonian
+# Lattice vectors:
+R = 
+[       37.799            0            0  ]
+[            0       37.794            0  ]
+[            0            0      37.7986  ]
+unit cell volume = 53998.1
+
+# Strain tensor in Cartesian coordinates:
+[  0.000117588            0            0  ]
+[            0 -1.30343e-05            0  ]
+[            0            0  0.000107618  ]
+
+# Stress tensor in Cartesian coordinates [Eh/a0^3]:
+[  6.13091e-09   -9.635e-09  1.16376e-09  ]
+[   -9.635e-09  1.82261e-08  1.37668e-09  ]
+[  1.16376e-09  1.37668e-09  5.51698e-09  ]
+
+# Ionic positions in cartesian coordinates:
+ion O  20.331292317784378  20.971749076461290  19.042094069799724 1
+ion O  15.972272177187898  19.015973794480480  21.152910665818187 1
+ion O  17.969250729748946  16.853453611281616  16.814371062519072 1
+ion H  18.954424154756449  20.543342973432061  20.262606379904554 1
+ion H  21.910452079723701  20.572382798434244  19.936918079160318 1
+ion H  16.109709501474839  17.912018836576458  22.641545410145124 1
+ion H  16.264984713830234  17.881708144056230  19.671623528444279 1
+ion H  19.129559649457438  18.304235107827406  17.153518001761782 1
+ion H  17.102758699714091  17.287394708719805  15.228571440324171 1
+
+# Forces in Cartesian coordinates:
+force O  -0.000034420541106  -0.000080865340746  -0.000186498300190 1
+force O  -0.000028418594360  -0.000008359199341  -0.000103507866987 1
+force O  -0.000103607102543   0.000203288150669   0.000050986273127 1
+force H  -0.000017835316850  -0.000057964107054  -0.000040905384722 1
+force H   0.000109348835166   0.000126417308231  -0.000025071727299 1
+force H  -0.000107797928519  -0.000062804598432   0.000114716902624 1
+force H   0.000072115063340   0.000035707415678  -0.000007651868802 1
+force H  -0.000034289428828   0.000079790475607   0.000059658321085 1
+force H  -0.000058381445295  -0.000033882357057  -0.000200543795092 1
+
+# Energy components:
+   A_diel =       -0.0229382895254259
+   Eewald =       36.2060529926066081
+       EH =       79.8333062441639356
+     Eloc =     -186.7690485507826281
+      Enl =        6.7021088685300567
+      Exc =      -13.0693960971844803
+ Exc_core =        0.1951513773282464
+       KE =       25.0763056929826469
+-------------------------------------
+     Etot =      -51.8484577618810505
+
+
+#--- Lowdin population analysis ---
+# oxidation-state O -0.753 -0.752 -0.754
+# oxidation-state H +0.394 +0.458 +0.459 +0.395 +0.394 +0.459
+
+

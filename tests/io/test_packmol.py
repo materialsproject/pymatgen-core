@@ -152,11 +152,13 @@ class TestPackmolSet(MatSciTest):
         Make sure the code raises an error if packmol doesn't
         exit cleanly. Also verify the box arg works properly.
         """
-        # Packmol.jl (packmol>=100) gives up only after nloop loops, by default 500
+        # Packmol.jl (packmol>=100) gives up only after nloop loops, by default 500, and
+        # its initial per-type placement cost scales with the molecule count, which made
+        # 1000 water + 2000 ethanol time out on CI. A few molecules overflow the box too.
         pw = PackmolBoxGen(control_params={"nloop": 5}).get_input_set(
             molecules=[
-                {"name": "water", "number": 1000, "coords": water},
-                {"name": "ethanol", "number": 2000, "coords": ethanol},
+                {"name": "water", "number": 10, "coords": water},
+                {"name": "ethanol", "number": 20, "coords": ethanol},
             ],
             box=[0, 0, 0, 2, 2, 2],
         )
@@ -184,11 +186,13 @@ class TestPackmolSet(MatSciTest):
         """
         start_dir = str(Path.cwd())
         # this one will not exit cleanly b/c the box is too small
-        # Packmol.jl (packmol>=100) gives up only after nloop loops, by default 500
+        # Packmol.jl (packmol>=100) gives up only after nloop loops, by default 500, and
+        # its initial per-type placement cost scales with the molecule count, which made
+        # 1000 water + 2000 ethanol time out on CI. A few molecules overflow the box too.
         pw = PackmolBoxGen(control_params={"nloop": 5}).get_input_set(
             molecules=[
-                {"name": "water", "number": 1000, "coords": water},
-                {"name": "ethanol", "number": 2000, "coords": ethanol},
+                {"name": "water", "number": 10, "coords": water},
+                {"name": "ethanol", "number": 20, "coords": ethanol},
             ],
             box=[0, 0, 0, 2, 2, 2],
         )
@@ -201,8 +205,8 @@ class TestPackmolSet(MatSciTest):
         # this one will exit cleanly
         pw = PackmolBoxGen().get_input_set(
             molecules=[
-                {"name": "water", "number": 1000, "coords": water},
-                {"name": "ethanol", "number": 2000, "coords": ethanol},
+                {"name": "water", "number": 10, "coords": water},
+                {"name": "ethanol", "number": 20, "coords": ethanol},
             ],
         )
         pw.write_input(self.tmp_path)

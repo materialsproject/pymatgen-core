@@ -266,7 +266,7 @@ def test_get_run_config():
     assert JDFTXOutfileSlice._from_out_slice(ex_slice1, [], []).run_config == {
         "version": "1.7.0",
         "git_hash": "12396ea5",
-        "executable": "/global/cfs/cdirs/m4025/Software/Perlmutter/JDFTx/build-gpu/jdftx_gpu",
+        "executable": "/path/to/JDFTx/build-gpu/jdftx_gpu",
         "command_line": "-i in -o out",
         "start_time": datetime.fromisoformat("2024-03-08 17:55:15"),
         "hosts": ["nid001569"],
