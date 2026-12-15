@@ -40,9 +40,15 @@ import functools
 import itertools
 import logging
 import math
+import os
 import re
+import signal
 import subprocess
+import sys
+import tempfile
+import time
 import warnings
+from contextlib import suppress
 from glob import glob
 from shutil import which
 from typing import TYPE_CHECKING
@@ -124,6 +130,35 @@ def _warn_if_not_enumlib_jl(enum_cmd: str | None) -> None:
         )
 
 
+def _terminate_process_group(process: subprocess.Popen[bytes]) -> None:
+    """Terminate a subprocess and, on POSIX, its entire process group."""
+    if process.poll() is None:
+        if os.name != "nt":
+            with suppress(ProcessLookupError, PermissionError, OSError):
+                os.killpg(process.pid, signal.SIGKILL)
+        if process.poll() is None:
+            with suppress(ProcessLookupError, OSError):
+                process.kill()
+    with suppress(OSError):
+        process.wait()
+
+
+def _remaining_timeout(deadline: float | None, timeout_minutes: float | None) -> float | None:
+    """Return remaining seconds before ``deadline``, or raise ``TimeoutError``."""
+    if deadline is None:
+        return None
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError(f"Enumeration took more than timeout {timeout_minutes} minutes")
+    return remaining
+
+
+def _vasp_file_index(path: str) -> tuple[int, str]:
+    """Sort key that orders ``vasp.<n>`` files numerically by their suffix."""
+    suffix = path.rsplit(".", 1)[-1]
+    return (int(suffix), path) if suffix.isdigit() else (sys.maxsize, path)
+
+
 @requires(
     ENUM_CMD and MAKESTR_CMD,  # type: ignore[arg-type]
     "EnumlibAdaptor requires the executables 'enum.x' or 'multienum.x' "
@@ -150,6 +185,7 @@ class EnumlibAdaptor:
         refine_structure: bool = False,
         check_ordered_symmetry: bool = True,
         timeout: float | None = None,
+        max_structures: int | None = None,
     ) -> None:
         """Initialize the adapter with a structure and some parameters.
 
@@ -178,11 +214,19 @@ class EnumlibAdaptor:
                 structures. But sometimes including ordered sites
                 slows down enumeration to the point that it cannot be
                 completed. Switch to False in those cases. Defaults to True.
-            timeout (float): If specified, will kill enumlib after specified
-                time in minutes. This can be useful for gracefully handling
-                enumerations in a high-throughput context, for some enumerations
-                which will not terminate in a realistic length of time.
+            timeout (float | None): If specified, will kill enumlib after
+                specified time in minutes across enumeration, structure
+                generation, and parsing. This can be useful for gracefully
+                handling enumerations in a high-throughput context, for some
+                enumerations which will not terminate in a realistic length of
+                time.
+            max_structures (int | None): If specified, ask ``makestr.x`` for
+                and parse at most this many enumerated structures. Defaults to
+                None (generate and parse all structures reported by ``enum.x``).
         """
+        if max_structures is not None and max_structures < 1:
+            raise ValueError(f"{max_structures=} must be >= 1 or None.")
+
         if refine_structure:
             finder = SpacegroupAnalyzer(structure, symm_prec)
             self.structure = finder.get_refined_structure()
@@ -195,6 +239,7 @@ class EnumlibAdaptor:
         self.enum_precision_parameter = enum_precision_parameter
         self.check_ordered_symmetry = check_ordered_symmetry
         self.timeout = timeout
+        self.max_structures = max_structures
 
         # Recommend the faster, better-maintained Enumlib.jl when the legacy
         # Fortran enum.x is detected. Advisory only; the version probe behind
@@ -203,18 +248,20 @@ class EnumlibAdaptor:
 
     def run(self) -> None:
         """Run the enumeration."""
-        # Work in a temporary directory
-        with ScratchDir(".") as tmp_dir:
+        deadline = time.monotonic() + self.timeout * 60 if self.timeout is not None else None
+        # Work in a system temporary directory rather than CWD so forced job
+        # kills do not leave multi-GB scratch directories in the caller's folder.
+        with ScratchDir(tempfile.gettempdir()) as tmp_dir:
             logger.debug(f"Temp dir : {tmp_dir}")
             # Generate input files
             self._gen_input_file()
 
             # Perform the actual enumeration
-            num_structs = self._run_multienum()
+            num_structs = self._run_multienum(deadline=deadline)
 
             # Read in the enumeration output as structures.
             if num_structs > 0:
-                self.structures = self._get_structures(num_structs)
+                self.structures = self._get_structures(num_structs, deadline=deadline)
             else:
                 raise EnumError("Unable to enumerate structure.")
 
@@ -391,7 +438,27 @@ class EnumlibAdaptor:
         with open("struct_enum.in", mode="w", encoding="utf-8") as file:
             file.write("\n".join(output))
 
-    def _run_multienum(self) -> int:
+    def _run_process(self, cmd: list[str], deadline: float | None = None) -> tuple[bytes, bytes]:
+        """Run a subprocess in its own session while enforcing ``deadline``."""
+        timeout = _remaining_timeout(deadline, self.timeout)
+        with subprocess.Popen(
+            cmd,
+            stdout=subprocess.PIPE,
+            stdin=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            close_fds=True,
+            start_new_session=(os.name != "nt"),
+        ) as process:
+            try:
+                return process.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired as exc:
+                _terminate_process_group(process)
+                raise TimeoutError(f"Enumeration took more than timeout {self.timeout} minutes") from exc
+            except BaseException:
+                _terminate_process_group(process)
+                raise
+
+    def _run_multienum(self, deadline: float | None = None) -> int:
         """Run enumlib to get multiple structure.
 
         Returns:
@@ -400,15 +467,8 @@ class EnumlibAdaptor:
         if ENUM_CMD is None:
             raise RuntimeError("enumlib is not available")
 
-        with subprocess.Popen([ENUM_CMD], stdout=subprocess.PIPE, stdin=subprocess.PIPE, close_fds=True) as process:
-            timeout = self.timeout * 60 if self.timeout is not None else None
-
-            try:
-                output = process.communicate(timeout=timeout)[0].decode("utf-8")
-            except subprocess.TimeoutExpired as exc:
-                process.kill()
-                process.wait()
-                raise TimeoutError(f"Enumeration took more than timeout {self.timeout} minutes") from exc
+        stdout, _stderr = self._run_process([ENUM_CMD], deadline=deadline)
+        output = stdout.decode("utf-8")
 
         count = 0
         start_count = False
@@ -420,25 +480,19 @@ class EnumlibAdaptor:
         logger.debug(f"Enumeration resulted in {count} structures")
         return count
 
-    def _get_structures(self, num_structs: int) -> list[Structure]:
+    def _get_structures(self, num_structs: int, deadline: float | None = None) -> list[Structure]:
         if MAKESTR_CMD is None:
             raise RuntimeError("makestr.x is not available")
 
+        target_structs = num_structs if self.max_structures is None else min(num_structs, self.max_structures)
         structs: list[Structure] = []
 
         if ".py" in MAKESTR_CMD:
-            options: tuple[str, ...] = ("-input", "struct_enum.out", str(1), str(num_structs))
+            options: tuple[str, ...] = ("-input", "struct_enum.out", str(1), str(target_structs))
         else:
-            options = ("struct_enum.out", str(0), str(num_structs - 1))
+            options = ("struct_enum.out", str(0), str(target_structs - 1))
 
-        with subprocess.Popen(
-            [MAKESTR_CMD, *options],
-            stdout=subprocess.PIPE,
-            stdin=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            close_fds=True,
-        ) as rs:
-            _stdout, stderr = rs.communicate()
+        _stdout, stderr = self._run_process([MAKESTR_CMD, *options], deadline=deadline)
 
         if stderr:
             logger.warning(stderr.decode())
@@ -474,7 +528,8 @@ class EnumlibAdaptor:
             ordered_structure = None  # type: ignore[assignment]
             inv_org_latt = None  # type: ignore[assignment]
 
-        for file in glob("vasp.*"):
+        for file in sorted(glob("vasp.*"), key=_vasp_file_index):
+            _remaining_timeout(deadline, self.timeout)
             with open(file, encoding="utf-8") as _file:
                 data = _file.read()
                 data = re.sub(r"scale factor", "1", data)
@@ -513,13 +568,13 @@ class EnumlibAdaptor:
                         logger.debug("Skipping sites that include species X.")
                 structs.append(Structure.from_sites(sorted(sites)))  # type:ignore[arg-type]
 
-        if len(structs) != num_structs:
+        if len(structs) != target_structs:
             raise EnumError(
-                f"{MAKESTR_CMD} produced {len(structs)} of the {num_structs} structures reported by "
+                f"{MAKESTR_CMD} produced {len(structs)} of the {target_structs} structures reported by "
                 f"enumeration. Error output: {stderr.decode().strip() if stderr else '(none)'}"
             )
 
-        logger.debug(f"Read in a total of {num_structs} structures.")
+        logger.debug(f"Read in a total of {len(structs)} structures.")
         return structs
 
 
