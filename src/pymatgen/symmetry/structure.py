@@ -112,6 +112,15 @@ class SymmetrizedStructure(Structure):
             wyckoff_letters=self.wyckoff_letters,
         )
 
+    def _rebuild_cls(self) -> type[Self]:
+        """Rebuilt structures (reduced, sorted, interpolated) are plain Structures.
+
+        The space group operations, equivalent indices and Wyckoff letters refer to this
+        structure's basis and site order, so they do not carry over to a rebuilt structure.
+        """
+        # The rebuilding methods are annotated as returning Self, which does not hold here.
+        return cast("type[Self]", Structure)
+
     def find_equivalent_sites(self, site: PeriodicSite) -> list[PeriodicSite]:
         """Find all symmetrically equivalent sites for a particular site.
 

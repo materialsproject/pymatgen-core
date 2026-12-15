@@ -1387,6 +1387,9 @@ Direct
             reduced = struct.get_reduced_structure(algo)
             assert reduced.lattice.abc == approx((4, 4, 4))
             assert reduced.volume == approx(struct.volume)
+            assert type(reduced) is IStructure
+        with_props = IStructure(struct.lattice, ["Si"], [[0, 0, 0]], properties={"source": "test"})
+        assert with_props.get_reduced_structure().properties == {"source": "test"}
         with pytest.raises(ValueError, match="Invalid reduction_algo='foo', must be 'niggli' or 'LLL'"):
             struct.get_reduced_structure("foo")
 

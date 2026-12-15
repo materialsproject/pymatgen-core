@@ -2415,6 +2415,15 @@ class IStructure(SiteCollection[PeriodicSite], MSONable):
         inner = r - dr
         return [t for t in outer if t.nn_distance > inner]
 
+    def _rebuild_cls(self) -> type[Self]:
+        """Class used by methods that build a new structure from this one's lattice, species and coords.
+
+        Used by get_reduced_structure, get_sorted_structure and interpolate. Subclasses whose
+        constructor does not take the IStructure signature, or whose extra attributes do not
+        survive the rebuild, override this to return a plain Structure.
+        """
+        return type(self)
+
     def get_sorted_structure(self, key: Callable | None = None, reverse: bool = False) -> Self | Structure:
         """Get a sorted copy of the structure. The parameters have the same
         meaning as in list.sort. By default, sites are sorted by the
@@ -2428,7 +2437,7 @@ class IStructure(SiteCollection[PeriodicSite], MSONable):
                 as if each comparison were reversed.
         """
         sites = sorted(self, key=key, reverse=reverse)
-        return type(self).from_sites(sites, charge=self._charge, properties=self.properties)
+        return self._rebuild_cls().from_sites(sites, charge=self._charge, properties=self.properties)
 
     def get_reduced_structure(self, reduction_algo: Literal["niggli", "LLL"] = "niggli") -> Self:
         """Get a reduced structure.
@@ -2438,7 +2447,8 @@ class IStructure(SiteCollection[PeriodicSite], MSONable):
                 Defaults to "niggli".
 
         Returns:
-            Structure: Niggli- or LLL-reduced structure.
+            Structure: Niggli- or LLL-reduced structure. A SymmetrizedStructure returns
+                a plain Structure, since its symmetry data refers to the original basis.
         """
         if reduction_algo == "niggli":
             reduced_latt = self._lattice.get_niggli_reduced_lattice()
@@ -2447,8 +2457,9 @@ class IStructure(SiteCollection[PeriodicSite], MSONable):
         else:
             raise ValueError(f"Invalid {reduction_algo=}, must be 'niggli' or 'LLL'.")
 
-        if reduced_latt != self.lattice:
-            return type(self)(
+        rebuild_cls = self._rebuild_cls()
+        if reduced_latt != self.lattice or rebuild_cls is not type(self):
+            return rebuild_cls(
                 reduced_latt,
                 self.species_and_occu,
                 self.cart_coords,  # type: ignore[arg-type]
@@ -2457,6 +2468,7 @@ class IStructure(SiteCollection[PeriodicSite], MSONable):
                 site_properties=self.site_properties,
                 labels=self.labels,
                 charge=self._charge,
+                properties=self.properties,
             )
         return self.copy()
 
@@ -2636,7 +2648,7 @@ class IStructure(SiteCollection[PeriodicSite], MSONable):
                 lattice = self.lattice
             frac_coords = start_coords + x * vec
             structs.append(
-                type(self)(
+                self._rebuild_cls()(
                     lattice,
                     sp,
                     frac_coords,
