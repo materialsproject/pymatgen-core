@@ -119,11 +119,11 @@ class TestSetChangeCheck(MatSciTest):
             "MPHSERelaxSet.yaml": "1779cb6a6af43ad54a12aec22882b9b8aa3469b764e29ac4ab486960d067b811",
             "VASPIncarBase.yaml": "8c1ce90d6697e45b650e1881e2b3d82a733dba17fb1bd73747a38261ec65a4c4",
             "MPSCANRelaxSet.yaml": "3b426fc82bf541a805109f118954af0cc93aa69c4a10b67f0724962d4d0b30e9",
-            "PBE64Base.yaml": "40e7e42159f59543b17f512666916001045f7644f422ccc45b8466d6a1cf0c48",
+            "PBE64Base.yaml": "b1e50555b6cebbadfbf2ad87fd53bb961fac3301365b8a1327e07a5bd19110e8",
             "MPRelaxSet.yaml": "c9b0a519588fb3709509a9f9964632692584905e2961a0fe2e5f657561913083",
             "MITRelaxSet.yaml": "0b4bec619fa860dac648584853c3b3d5407e4148a85d0e95024fbd1dc315669d",
             "vdW_parameters.yaml": "7d2599a855533865335a313c043b6f89e03fc2633c88b6bc721723d94cc862bd",
-            "MatPESStaticSet.yaml": "8206be7bf5bb75745328ffbcb80f0d07520eabb50462c8c01d5fd11203ef99ac",
+            "MatPESStaticSet.yaml": "a3c394c6daf5239b1a6d0460bc0fc53fc1cb8a1cb620692f1de38e16367f6eb4",
             "MPAbsorptionSet.yaml": "e49cd0ab87864f1c244e9b5ceb4703243116ec1fbb8958a374ddff07f7a5625c",
             "PBE54Base.yaml": "cdffe123eca8b19354554b60a7f8de9b8776caac9e1da2bd2a0516b7bfac8634",
             "MP24RelaxSet.yaml": "f127fe2e0c7982fef9dfd95d0e77ddf03d2c2b10eb74959209b2e9a5afd55e7b",
@@ -2370,6 +2370,53 @@ class TestMP24Sets:
         assert (
             self.static_set(self.structure, xc_functional="r2SCAN", dispersion="rVV10")._config_dict == vis._config_dict
         )
+
+    def test_lanthanide_magmom(self):
+        # The MP24 sets share PBE64Base (4f-in-valence _h POTCARs) with MatPESStaticSet, so undecorated Pr, Nd,
+        # Pm, Sm and Tb start from their 4f spin moment; Gd, Fe and O keep the values of VASPIncarBase.
+        species = ["Pr", "Nd", "Pm", "Sm", "Tb", "Gd", "Fe", "O"]
+        coords = [[0.125 * idx, 0.125 * idx, 0.125 * idx] for idx in range(len(species))]
+        struct = Structure(Lattice.cubic(8), species, coords)
+        expected = {"Pr": 2, "Nd": 3, "Pm": 4, "Sm": 5, "Tb": 6, "Gd": 0.6, "Fe": 5, "O": 0.6}
+        for input_set_cls in (self.relax_set, self.static_set):
+            for xc_functional in ("r2SCAN", "PBE", "PBEsol"):
+                vis = input_set_cls(structure=struct, xc_functional=xc_functional)
+                symbols = [site.specie.symbol for site in vis.poscar.structure]
+                assert vis.incar["MAGMOM"] == approx([expected[sym] for sym in symbols])
+                potcars = dict(zip(vis.poscar.site_symbols, vis.potcar_symbols, strict=True))
+                assert potcars == {sym: f"{sym}_h" for sym in ("Pr", "Nd", "Pm", "Sm", "Tb")} | {
+                    "Gd": "Gd",
+                    "Fe": "Fe_pv",
+                    "O": "O",
+                }
+
+            # explicit settings still take precedence: user MAGMOM, site magmom, oxidation-state keys.
+            # A user MAGMOM dict replaces the whole table of defaults, so the 0.6 muB start is recovered
+            # by overriding the five entries of the set's own table.
+            previous = input_set_cls.CONFIG["INCAR"]["MAGMOM"] | dict.fromkeys(("Pr", "Nd", "Pm", "Sm", "Tb"), 0.6)
+            vis = input_set_cls(structure=struct, user_incar_settings={"MAGMOM": previous})
+            symbols = [site.specie.symbol for site in vis.poscar.structure]
+            assert vis.incar["MAGMOM"] == approx([5 if sym == "Fe" else 0.6 for sym in symbols])
+
+            with_site_magmom = struct.copy()
+            with_site_magmom.add_site_property("magmom", [1.5] * len(struct))
+            assert input_set_cls(structure=with_site_magmom).incar["MAGMOM"] == approx([1.5] * len(struct))
+
+            decorated = struct.copy()
+            decorated.replace_species({"Sm": Species("Sm", 3), "Tb": Species("Tb", 4)})
+            vis = input_set_cls(structure=decorated)
+            symbols = [site.specie.symbol for site in vis.poscar.structure]
+            assert vis.incar["MAGMOM"][symbols.index("Sm")] == approx(5)  # Sm3+ key of VASPIncarBase
+            assert vis.incar["MAGMOM"][symbols.index("Tb")] == approx(6)  # no "Tb4+" key: element default
+
+        # both MP24 sets and MatPESStaticSet read the same entries from PBE64Base
+        assert self.static_set.CONFIG is self.relax_set.CONFIG
+        assert self.relax_set.CONFIG["INCAR"]["MAGMOM"] == MatPESStaticSet.CONFIG["INCAR"]["MAGMOM"]
+        # sets that are not built on PBE64Base are unchanged
+        for other_set_cls in (MPScanRelaxSet, MPRelaxSet):
+            vis = other_set_cls(structure=struct)
+            symbols = [site.specie.symbol for site in vis.poscar.structure]
+            assert [vis.incar["MAGMOM"][symbols.index(sym)] for sym in species[:5]] == approx([0.6] * 5)
 
     def test_non_default_xc_func(self):
         for xc_functional, vasp_name in {"PBE": "Pe", "PBEsol": "Ps"}.items():

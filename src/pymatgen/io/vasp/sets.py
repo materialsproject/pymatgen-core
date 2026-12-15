@@ -1410,6 +1410,12 @@ class MP24RelaxSet(VaspInputSet):
     For discussion around this benchmarking effort, see:
     https://github.com/materialsproject/foundation/pull/26
 
+    Sites of Pr, Nd, Pm, Sm and Tb without an oxidation state start from the 4f spin moment of the
+    trivalent ion (2, 3, 4, 5 and 6 muB; MAGMOM in PBE64Base.yaml, shared with MatPESStaticSet) instead of
+    the generic 0.6 muB: the PBE_64 POTCARs of these elements keep the 4f electrons in the valence, and the
+    generic start can leave such sites in trapped low-spin states. A user MAGMOM, a site magmom property and
+    oxidation-state keys (e.g. Nd3+) still take precedence.
+
     Citation info:
     - r2SCAN:
         James W. Furness, Aaron D. Kaplan, Jinliang Ning, John P. Perdew, and Jianwei Sun.
@@ -1685,8 +1691,8 @@ class MatPESStaticSet(VaspInputSet):
     functional still applies.
 
     Sites of Pr, Nd, Pm, Sm and Tb without an oxidation state start from the 4f spin moment of the
-    trivalent ion (2, 3, 4, 5 and 6 muB; MAGMOM in MatPESStaticSet.yaml) instead of the generic 0.6 muB, which
-    leaves a sizable fraction of these sites in trapped low-spin states.
+    trivalent ion (2, 3, 4, 5 and 6 muB; MAGMOM in PBE64Base.yaml, shared with the MP24 sets) instead of the
+    generic 0.6 muB, which leaves a sizable fraction of these sites in trapped low-spin states.
 
     Args:
         structure (Structure): The Structure to create inputs for. If None, the input
