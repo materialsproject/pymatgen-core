@@ -832,6 +832,28 @@ class TestMPStaticSet(MatSciTest):
         assert vis.incar.get("KSPACING") is None
         assert isinstance(vis.kpoints, Kpoints)
 
+    def test_tetrahedron_generating_vectors(self):
+        # Generating vectors (num_kpts=0, Reciprocal) span 1 / |det| k-points; ISMEAR=-5
+        # must not be replaced by 0 when that mesh is large enough (issue #343).
+        si = self.get_structure("Si")
+        kpoints = Kpoints(
+            num_kpts=0,
+            style=Kpoints.supported_modes.Reciprocal,
+            kpts=[(1 / 7, 0, 0), (0, 1 / 3, 0), (0, 0, 1 / 5)],  # 7 x 3 x 5 = 105 k-points
+        )
+        vis = self.set(si, user_kpoints_settings=kpoints, user_incar_settings={"ISMEAR": -5})
+        assert vis.incar["ISMEAR"] == -5
+
+        # A 1 x 1 x 2 mesh (2 k-points) is still too small for the tetrahedron method
+        kpoints = Kpoints(
+            num_kpts=0,
+            style=Kpoints.supported_modes.Reciprocal,
+            kpts=[(1, 0, 0), (0, 1, 0), (0, 0, 1 / 2)],
+        )
+        vis = self.set(si, user_kpoints_settings=kpoints, user_incar_settings={"ISMEAR": -5})
+        with pytest.warns(BadInputSetWarning, match="Too few KPOINTS for tetrahedron method"):
+            assert vis.incar["ISMEAR"] == 0
+
     def test_override_from_prev_calc(self):
         # test override_from_prev
         prev_run = f"{TEST_DIR}/fixtures/relaxation"

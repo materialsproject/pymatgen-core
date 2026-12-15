@@ -764,13 +764,21 @@ class VaspInputSet(InputGenerator, abc.ABC):
         # known before calling VASP, but a warning is raised when the KSPACING value is
         # > 0.5 (2 reciprocal Angstrom). An error handler in Custodian is available to
         # correct overly large KSPACING values (small number of kpoints) if necessary.
-        if kpoints is not None and np.prod(kpoints.kpts) < 4 and incar.get("ISMEAR", 0) == -5:
-            warnings.warn(
-                "Too few KPOINTS for tetrahedron method (ISMEAR=-5). Replacing with ISMEAR=0.",
-                BadInputSetWarning,
-                stacklevel=2,
-            )
-            incar["ISMEAR"] = 0
+        if kpoints is not None and incar.get("ISMEAR", 0) == -5:
+            if kpoints.num_kpts == 0 and kpoints.style == Kpoints.supported_modes.Reciprocal and len(kpoints.kpts) == 3:
+                # Generating vectors in units of the reciprocal lattice vectors: the
+                # resulting mesh has 1 / |det| k-points, so np.prod (usually 0) is wrong.
+                det = abs(np.linalg.det(np.array(kpoints.kpts, dtype=float)))
+                n_kpts = round(1 / det) if det > 0 else 0
+            else:
+                n_kpts = np.prod(kpoints.kpts)
+            if n_kpts < 4:
+                warnings.warn(
+                    "Too few KPOINTS for tetrahedron method (ISMEAR=-5). Replacing with ISMEAR=0.",
+                    BadInputSetWarning,
+                    stacklevel=2,
+                )
+                incar["ISMEAR"] = 0
 
         if incar.get("KSPACING", 0) > 0.5 and incar.get("ISMEAR", 0) == -5:
             warnings.warn(
