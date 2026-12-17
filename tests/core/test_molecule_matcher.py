@@ -346,6 +346,52 @@ class TestKabschMatcher:
 
 
 class TestHungarianOrderMatcher:
+    @pytest.mark.parametrize("displacement", [0.0, 0.02])
+    def test_independent_rotations(self, displacement):
+        # Formic acid. A half-turn about z used to swap the C-bound and O-bound hydrogens.
+        species = ["O", "C", "O", "H", "H"]
+        xyz = np.array(
+            [
+                [-0.5608, 1.1782, -0.2039],
+                [-0.4215, -0.0087, 0.0236],
+                [0.7903, -0.5825, 0.0741],
+                [-1.2216, -0.7398, 0.2099],
+                [1.4137, 0.1527, -0.1037],
+            ]
+        )
+        target = Molecule(species, xyz)
+        moved = xyz.copy()
+        moved[-1, 0] += displacement
+        candidate = Molecule(species, moved)
+        expected = HungarianOrderMatcher(target).match(candidate)[-1]
+        assert expected == approx(0 if displacement == 0 else 0.008751879384, abs=1e-10)
+
+        rotated = Molecule(species, moved * [-1, -1, 1])
+        order, _, _, rmsd = HungarianOrderMatcher(target).match(rotated)
+        assert list(order) == list(range(len(target)))
+        assert rmsd == approx(expected, abs=1e-10)
+        rotate(target, seed=17)
+        assert HungarianOrderMatcher(target).match(candidate)[-1] == approx(expected, abs=1e-10)
+        rotate(rotated, seed=23)
+        assert HungarianOrderMatcher(target).fit(rotated)[1] == approx(expected, abs=1e-10)
+
+    @pytest.mark.parametrize(
+        "coords",
+        [
+            [[0, 0, 0]],
+            [[-1, 0, 0], [0, 0, 0], [1, 0, 0]],
+            [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]],
+            [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 3]],
+            [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+        ],
+        ids=["single atom", "linear", "square planar", "square pyramidal", "tetrahedral"],
+    )
+    def test_repeated_principal_moments(self, coords):
+        target = Molecule(["C"] * len(coords), coords)
+        candidate = target.copy()
+        rotate(candidate, seed=42)
+        assert HungarianOrderMatcher(target).fit(candidate)[1] == approx(0, abs=1e-10)
+
     def test_get_rmsd(self):
         mol1 = Molecule.from_file(f"{TEST_DIR}/t3.xyz")
         mol2 = Molecule.from_file(f"{TEST_DIR}/t4.xyz")
@@ -381,7 +427,7 @@ class TestHungarianOrderMatcher:
 
         mol_matcher = HungarianOrderMatcher(mol1)
         _, rmsd = mol_matcher.fit(mol2)
-        assert rmsd == approx(0, abs=6)
+        assert rmsd == approx(0, abs=1e-6)
 
     def test_mismatched_atom_composition(self):
         mol1 = Molecule.from_file(f"{TEST_DIR}/benzene1.xyz")
@@ -447,7 +493,7 @@ class TestHungarianOrderMatcher:
         mol_matcher = HungarianOrderMatcher(mol1)
 
         _, rmsd = mol_matcher.fit(mol2)
-        assert rmsd == approx(0, abs=6)
+        assert rmsd == approx(0, abs=1e-6)
 
 
 class TestGeneticOrderMatcher:
@@ -630,10 +676,9 @@ class TestHungarianOrderMatcherSi:
             self.mol_matcher.fit(mol2)
 
     def test_rotated_molecule(self):
-        # TODO: Checking the cause of the large deviation
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si_cluster_rotated.xyz")
         _, rmsd = self.mol_matcher.fit(mol2)
-        assert rmsd == approx(1.7754666901258942, abs=1e-6)
+        assert rmsd == approx(0, abs=1e-6)
 
     def test_perturbed_atom_position(self):
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si_cluster_perturbed.xyz")
@@ -643,13 +688,12 @@ class TestHungarianOrderMatcherSi:
     def test_permuted_atoms_order(self):
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si_cluster_permuted.xyz")
         _, rmsd = self.mol_matcher.fit(mol2)
-        assert rmsd == approx(0, abs=6)
+        assert rmsd == approx(0, abs=1e-6)
 
     def test_random_match(self):
-        # TODO: Checking the cause of the large deviation
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si_cluster_2.xyz")
         _, rmsd = self.mol_matcher.fit(mol2)
-        assert rmsd == approx(1.7627499333698584, abs=1e-6)
+        assert rmsd == approx(0.3838773565116793, abs=1e-6)
 
 
 class TestGeneticOrderMatcherSi:
@@ -793,7 +837,7 @@ class TestHungarianOrderMatcherSi2O:
     def test_rotated_molecule(self):
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si2O_cluster_rotated.xyz")
         _, rmsd = self.mol_matcher.fit(mol2)
-        assert rmsd == approx(0, abs=6)
+        assert rmsd == approx(0, abs=1e-6)
 
     def test_perturbed_atom_position(self):
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si2O_cluster_perturbed.xyz")
@@ -803,7 +847,7 @@ class TestHungarianOrderMatcherSi2O:
     def test_permuted_atoms_order(self):
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si2O_cluster_permuted.xyz")
         _, rmsd = self.mol_matcher.fit(mol2)
-        assert rmsd == approx(0, abs=6)
+        assert rmsd == approx(0, abs=1e-6)
 
     def test_random_match(self):
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si2O_cluster_2.xyz")
