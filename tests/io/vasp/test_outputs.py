@@ -1596,6 +1596,18 @@ class TestOutcar:
         assert running.nelect == approx(full.nelect)
         assert running.final_energy == approx(full.final_energy)
 
+    def test_running_outcar_truncated_density_matrix(self, tmp_path):
+        # A running +U job can stop writing in the middle of the last onsite density
+        # matrix. Parsing must not hang, and the incomplete matrix is dropped.
+        with zopen(f"{VASP_OUT_DIR}/OUTCAR.LinearResponseU.gz", mode="rt", encoding="utf-8") as file:
+            text = file.read()
+        (tmp_path / "OUTCAR").write_text(text[: text.rindex("spin component  2") + 100], encoding="utf-8")
+
+        full = Outcar(f"{VASP_OUT_DIR}/OUTCAR.LinearResponseU.gz").data["onsite_density_matrices"]
+        running = Outcar(tmp_path / "OUTCAR").data["onsite_density_matrices"]
+        assert len(full) == 256
+        assert running == full[:255]
+
 
 class TestBSVasprun(MatSciTest):
     def test_get_band_structure(self):
