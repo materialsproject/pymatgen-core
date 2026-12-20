@@ -1878,6 +1878,56 @@ class TestChgcar(MatSciTest):
             "0.3000000000E+01",
         ]
 
+    # Minimal spin-polarized CHGCAR (one Si atom, 2x2x2 grid) in which VASP-style Fortran
+    # float overflow markers replace one grid value of the magnetization block and one
+    # augmentation occupancy.
+    CHGCAR_FLOAT_OVERFLOW = """dummy
+   1.00000000000000
+     3.000000    0.000000    0.000000
+     0.000000    3.000000    0.000000
+     0.000000    0.000000    3.000000
+   Si
+     1
+Direct
+  0.000000  0.000000  0.000000
+
+    2    2    2
+ 0.10000000000E+01 0.20000000000E+01 0.30000000000E+01 0.40000000000E+01 0.50000000000E+01
+ 0.60000000000E+01 0.70000000000E+01 0.80000000000E+01
+augmentation occupancies   1   4
+  0.1000000E+00  0.2000000E+00  0.3000000E+00  0.4000000E+00
+  0.00000000E+00
+    2    2    2
+ 0.10000000000E+00 0.20000000000E+00 0.30000000000E+00 0.40000000000E+00 0.50000000000E+00
+ ***************** 0.70000000000E+00 0.80000000000E+00
+augmentation occupancies   1   4
+  0.1000000E-01  ************  0.3000000E-01  0.4000000E-01
+"""
+
+    def test_float_overflow_parsed_as_nan(self):
+        path = Path(self.tmp_path) / "CHGCAR_overflow"
+        path.write_text(self.CHGCAR_FLOAT_OVERFLOW, encoding="utf-8")
+        with pytest.warns(UserWarning, match=r"Float overflow \(\*+\) encountered in volumetric data"):
+            chgcar = Chgcar.from_file(path)
+
+        # values are stored x-fastest, so the 6th value of the block is at [1, 0, 1]
+        assert_allclose(chgcar.data["total"].ravel(order="F"), np.arange(1, 9))
+        diff = chgcar.data["diff"].ravel(order="F")
+        assert np.isnan(diff[5])
+        assert np.isnan(chgcar.data["diff"][1, 0, 1])
+        assert_allclose(np.delete(diff, 5), [0.1, 0.2, 0.3, 0.4, 0.5, 0.7, 0.8])
+
+        assert_allclose(chgcar.data_aug["total"][1], [0.1, 0.2, 0.3, 0.4])
+        aug_diff = chgcar.data_aug["diff"][1]
+        assert np.isnan(aug_diff[1])
+        assert_allclose(np.delete(aug_diff, 1), [0.01, 0.03, 0.04])
+
+    def test_invalid_token_still_raises(self):
+        path = Path(self.tmp_path) / "CHGCAR_invalid"
+        path.write_text(self.CHGCAR_FLOAT_OVERFLOW.replace("*****************", "abc"), encoding="utf-8")
+        with pytest.raises(ValueError, match="Expected 8 values, got 5"):
+            Chgcar.from_file(path)
+
     def test_soc_chgcar(self):
         assert set(self.chgcar_NiO_soc.data) == {
             "total",

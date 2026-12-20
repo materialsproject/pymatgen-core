@@ -3996,6 +3996,50 @@ class VolumetricData(BaseVolumetricData):
         return data
 
     @staticmethod
+    def _read_token(file: IO[bytes]) -> bytes:
+        """Read the next whitespace-delimited token from a binary stream."""
+        char = file.read(1)
+        while char and char.isspace():
+            char = file.read(1)
+        token = bytearray()
+        while char and not char.isspace():
+            token += char
+            char = file.read(1)
+        return bytes(token)
+
+    @staticmethod
+    def _parse_doubles(file: IO[bytes], nelem: int) -> NDArray[np.float64]:
+        """Parse ``nelem`` floats from a binary stream.
+
+        VASP writes a Fortran float overflow marker (e.g. ``*****************``) when a
+        value does not fit its output format. As in vasprun.xml parsing, such values are
+        parsed as np.nan with a warning, instead of failing for the whole file.
+
+        Raises:
+            ValueError: If the stream ends early or holds a token that is neither a
+                number nor an overflow marker.
+        """
+        arr = np.empty(nelem)
+        parsed = parse_n_doubles(file, arr, nelem)
+        n_overflow = 0
+        while parsed < nelem:
+            token = VolumetricData._read_token(file)
+            if not token or token.strip(b"*"):
+                raise ValueError(f"Expected {nelem} values, got {parsed}")
+            arr[parsed] = np.nan
+            parsed += 1
+            n_overflow += 1
+            if parsed < nelem:
+                parsed += parse_n_doubles(file, arr[parsed:], nelem - parsed)
+        if n_overflow:
+            warnings.warn(
+                f"Float overflow (*******) encountered in volumetric data: {n_overflow} of "
+                f"{nelem} values parsed as NaN",
+                stacklevel=3,
+            )
+        return arr
+
+    @staticmethod
     def parse_file(filename: PathLike) -> tuple[Poscar, dict, dict]:
         """
         Parse a generic volumetric data file in the VASP like format.
@@ -4043,17 +4087,13 @@ class VolumetricData(BaseVolumetricData):
                 if line.startswith(b"augmentation occupancies (imaginary part)"):
                     _, k, n = line.rsplit(maxsplit=2)
                     nelem = int(n)
-                    arr = np.empty(nelem)
-                    if (parsed := parse_n_doubles(file, arr, nelem)) != nelem:
-                        raise ValueError(f"Expected {nelem} values, got {parsed}")
+                    arr = VolumetricData._parse_doubles(file, nelem)
                     key = int(k)
                     all_dataset_aug[-1][key] = np.asarray(all_dataset_aug[-1][key], dtype=np.complex128) + 1j * arr
                 elif line.startswith(b"augmentation occupancies"):
                     _, k, n = line.rsplit(maxsplit=2)
                     nelem = int(n)
-                    arr = np.empty(nelem)
-                    if (parsed := parse_n_doubles(file, arr, nelem)) != nelem:
-                        raise ValueError(f"Expected {nelem} values, got {parsed}")
+                    arr = VolumetricData._parse_doubles(file, nelem)
                     all_dataset_aug[-1][int(k)] = arr
                 elif b"." in line:
                     arr = np.loadtxt(BytesIO(line), max_rows=1)
@@ -4063,9 +4103,7 @@ class VolumetricData(BaseVolumetricData):
                     if dims.size != 3:
                         raise ValueError(f"Expected 3 values, got {dims.size}")
                     nelem = int(dims.prod())
-                    arr = np.empty(nelem)
-                    if (parsed := parse_n_doubles(file, arr, nelem)) != nelem:
-                        raise ValueError(f"Expected {nelem} values, got {parsed}")
+                    arr = VolumetricData._parse_doubles(file, nelem)
                     arr = arr.reshape(dims, order="F")
                     arr = np.ascontiguousarray(arr)
                     all_dataset.append(arr)
