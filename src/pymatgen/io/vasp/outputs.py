@@ -5375,6 +5375,16 @@ def get_adjusted_fermi_level(
     return efermi
 
 
+# 2m/hbar^2 in 1/(eV Å^2) exactly as VASP defines it: 1/HSQDTM, with HSQDTM = RYTOEV * AUTOA**2
+# and RYTOEV, AUTOA taken from VASP's constant.inc (these are not current CODATA values).
+# VASP keeps a plane wave when HSQDTM * |k+G|^2 < ENCUT, and some G-vectors lie within ~1e-5 eV
+# of the cutoff, so even a rounded literal (relative error ~3e-8) can change the plane-wave count
+# and break the match against the WAVECAR. Used by Wavecar and Vaspwave.
+_VASP_RYTOEV = 13.605826
+_VASP_AUTOA = 0.529177249
+_VASP_TWO_M_OVER_HBAR_SQ = 1 / (_VASP_RYTOEV * _VASP_AUTOA**2)
+
+
 # A note to future confused people (i.e. myself):
 # I use numpy.fromfile instead of scipy.io.FortranFile here because the records
 # are of fixed length, so the record length is only written once. In fortran,
@@ -5461,9 +5471,8 @@ class Wavecar:
             )
         self.vasp_type = vasp_type
 
-        # c = 0.26246582250210965422
         # 2m/hbar^2 in agreement with VASP
-        self._C = 0.262465831
+        self._C = _VASP_TWO_M_OVER_HBAR_SQ
         with open(self.filename, "rb") as file:
             # Read the header information
             header = np.fromfile(file, dtype=np.float64, count=3)
@@ -6385,7 +6394,7 @@ class Vaspwave(Vasprun):
         self._wave_path_map: dict[tuple[int, int], str] = {}
         self._has_wavefunction_data = False
         self._gamma_only = False
-        self._C = 0.262465831
+        self._C = _VASP_TWO_M_OVER_HBAR_SQ
         self._parse()
 
     # -------------------------------------------------------------------------
