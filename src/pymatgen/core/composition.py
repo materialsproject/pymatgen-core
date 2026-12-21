@@ -27,7 +27,7 @@ from pymatgen.core.units import Mass
 from pymatgen.util.string import Stringify, formula_double_format
 
 if TYPE_CHECKING:
-    from collections.abc import Generator, ItemsView, Iterator, Mapping
+    from collections.abc import Generator, ItemsView, Iterable, Iterator, Mapping, Sequence
     from typing import Any, ClassVar, Literal, Self
 
     from pymatgen.core.units import FloatWithUnit
@@ -1182,9 +1182,20 @@ class Composition(collections.abc.Hashable, collections.abc.Mapping, MSONable, S
             # Probability of each oxidation state, looked up once rather than per combo
             prob = {oxi: oxi_prob.get(Species(el, oxi), 0) for oxi in oxids}  # type: ignore[union-attr]
 
+            n_sites = int(el_amt[el])
+            # Enumerating is faster for a few thousand combinations or fewer
+            if (
+                oxids
+                and math.comb(len(oxids) + n_sites - 1, n_sites) > 2000
+                and _is_int_list(oxids)
+                and _is_int_list(prob.values())
+            ):
+                sum_scores.update(_best_oxi_combos(oxids, prob, n_sites, best_oxid_combo))
+                continue
+
             # Get all possible combinations of oxidation states
             # and sum each combination
-            for oxid_combo in combinations_with_replacement(oxids, int(el_amt[el])):
+            for oxid_combo in combinations_with_replacement(oxids, n_sites):
                 oxid_sum = sum(oxid_combo)
                 # Determine how probable is this combo?
                 score = sum(map(prob.__getitem__, oxid_combo))
@@ -1201,7 +1212,7 @@ class Composition(collections.abc.Hashable, collections.abc.Mapping, MSONable, S
         all_sols = []  # will contain all solutions
         all_oxid_combo = []  # will contain the best combination of oxidation states for each site
         all_scores = []  # will contain a score for each solution
-        for x in product(*el_sums):
+        for x in _charge_balanced_sums(el_sums, scaled_target_charge):
             # Each x is a trial of one possible oxidation sum for each element
             if sum(x) == scaled_target_charge:  # charge balance condition
                 el_sum_sol = dict(zip(elements, x, strict=True))  # element->oxid_sum
@@ -1470,6 +1481,81 @@ def reduce_formula(
 def _symbol_sort_order(sym: list[str] | Mapping[str, Any]) -> list[str]:
     """Define fixed order for sorting based on electronegativity + alphabatical fallback."""
     return sorted(sym, key=lambda x: [float("inf") if math.isnan(e_neg := get_el_sp(x).X) else e_neg, x])
+
+
+def _is_int_list(values: Iterable) -> bool:
+    return all(type(val) is int for val in values)
+
+
+def _best_oxi_combos(oxids: Sequence[int], prob: Mapping[int, int], n_sites: int, best_combo: dict) -> dict:
+    """Best oxidation-state combination for each reachable sum over n_sites sites.
+
+    Gives the same result as enumerating combinations_with_replacement(oxids, n_sites) and keeping,
+    for each sum, the first combination with the highest score, with sums in order of first
+    appearance. The scores are integers, so the best choice for the earlier oxidation states does
+    not depend on the later ones. This takes O(len(oxids) * n_sites * n_sums) steps rather than
+    O(C(len(oxids) + n_sites - 1, n_sites)).
+
+    Combinations are tracked as counts of each oxidation state. One combination is enumerated
+    before another exactly when its tuple of counts is larger, so both ties and the order of the
+    sums follow from comparing count tuples.
+
+    Args:
+        oxids: Candidate oxidation states, in enumeration order.
+        prob: Integer score of each oxidation state.
+        n_sites: Number of sites of the element.
+        best_combo: Filled with sum -> best combination.
+
+    Returns:
+        dict: sum -> score of the best combination, in order of first appearance.
+    """
+    # by_count[m][oxid_sum] = (score, counts of best combo, counts of first combo) for m sites
+    by_count: list[dict[int, tuple[int, tuple[int, ...], tuple[int, ...]]]] = [{} for _ in range(n_sites + 1)]
+    by_count[0][0] = (0, (), ())
+    for oxi in oxids:
+        score_inc = prob[oxi]
+        for states in by_count:
+            for oxid_sum, (score, best, first) in states.items():
+                states[oxid_sum] = (score, (*best, 0), (*first, 0))
+        for n_used in range(n_sites):
+            nxt = by_count[n_used + 1]
+            for oxid_sum, (score, best, first) in by_count[n_used].items():
+                cand = (score + score_inc, (*best[:-1], best[-1] + 1), (*first[:-1], first[-1] + 1))
+                key = oxid_sum + oxi
+                if (old := nxt.get(key)) is None:
+                    nxt[key] = cand
+                else:
+                    nxt[key] = (*max(old[:2], cand[:2]), max(old[2], cand[2]))
+
+    sum_scores = {}
+    for oxid_sum, (score, best, _first) in sorted(by_count[n_sites].items(), key=lambda kv: kv[1][2], reverse=True):
+        sum_scores[oxid_sum] = score
+        best_combo[oxid_sum] = tuple(oxi for oxi, count in zip(oxids, best, strict=True) for _ in range(count))
+    return sum_scores
+
+
+def _charge_balanced_sums(el_sums: list[list], target_charge: float) -> Iterable[tuple]:
+    """Tuples of product(*el_sums) that can add up to target_charge, in the same order.
+
+    For large products of integer sums, the element with the most possible sums is solved for by
+    lookup rather than enumerated, which divides the number of candidates by its number of sums.
+    Small products are returned unfiltered, as the caller checks the charge of each tuple anyway.
+    """
+    if math.prod(map(len, el_sums)) <= 4096 or not all(_is_int_list(sums) for sums in el_sums):
+        return product(*el_sums)
+
+    solve_idx = max(range(len(el_sums)), key=lambda idx: len(el_sums[idx]))
+    solve_pos = {val: pos for pos, val in enumerate(el_sums[solve_idx])}
+    others = [list(enumerate(sums)) for idx, sums in enumerate(el_sums) if idx != solve_idx]
+    hits = []
+    for partial in product(*others):
+        pos = solve_pos.get(target_charge - sum(val for _, val in partial))
+        if pos is not None:
+            positions = [p for p, _ in partial]
+            positions.insert(solve_idx, pos)
+            hits.append(tuple(positions))
+    hits.sort()
+    return [tuple(sums[pos] for sums, pos in zip(el_sums, positions, strict=True)) for positions in hits]
 
 
 class CompositionError(Exception):

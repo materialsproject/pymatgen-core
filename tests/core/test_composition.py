@@ -7,6 +7,7 @@ Created on Nov 10, 2012.
 from __future__ import annotations
 
 import re
+from itertools import combinations_with_replacement, product
 
 import numpy as np
 import pytest
@@ -14,7 +15,13 @@ from numpy.testing import assert_allclose
 from pytest import approx
 
 from pymatgen.core import Composition, DummySpecies, Element, Species
-from pymatgen.core.composition import ChemicalPotential, CompositionError, reduce_formula
+from pymatgen.core.composition import (
+    ChemicalPotential,
+    CompositionError,
+    _best_oxi_combos,
+    _charge_balanced_sums,
+    reduce_formula,
+)
 from pymatgen.util.testing import MatSciTest
 
 
@@ -780,6 +787,41 @@ class TestComposition(MatSciTest):
             target_charge=-1,
         )
         assert charged[0] == {"Fe": 2.5, "O": -2.0}
+
+    @pytest.mark.parametrize(
+        ("oxids", "prob", "n_sites"),
+        [
+            ([-3, -2, 2, 3, 4, 5], {-3: 9, -2: 1, 2: 4, 3: 4, 4: 2, 5: 7}, 12),  # scores tie between combos
+            ([2, 3, 4, 7], dict.fromkeys([2, 3, 4, 7], 0), 14),  # every score ties
+            ([2, 2, 3, -1], {2: 5, 3: 1, -1: 3}, 11),  # repeated oxidation state
+            ([3], {3: 1}, 0),
+        ],
+    )
+    def test_best_oxi_combos_matches_enumeration(self, oxids, prob, n_sites):
+        expected_scores: dict[int, int] = {}
+        expected_combo = {}
+        for combo in combinations_with_replacement(oxids, n_sites):
+            oxid_sum, score = sum(combo), sum(prob[oxi] for oxi in combo)
+            if oxid_sum not in expected_scores or score > expected_scores[oxid_sum]:
+                expected_scores[oxid_sum], expected_combo[oxid_sum] = score, combo
+
+        best_combo: dict[int, tuple] = {}
+        sum_scores = _best_oxi_combos(oxids, prob, n_sites, best_combo)
+        # same order of sums, as it sets the order of guesses with equal scores
+        assert list(sum_scores.items()) == list(expected_scores.items())
+        assert list(best_combo.items()) == list(expected_combo.items())
+
+    def test_charge_balanced_sums_keeps_product_order(self):
+        el_sums = [list(range(-40, 41, 3)), list(range(30, -31, -2)), [-6, 0, 6], list(range(-20, 21))]
+        expected = [x for x in product(*el_sums) if sum(x) == 1]
+        assert len(expected) > 100
+        assert [x for x in _charge_balanced_sums(el_sums, 1) if sum(x) == 1] == expected
+        assert [x for x in _charge_balanced_sums(el_sums, 1.0) if sum(x) == 1] == expected
+
+    def test_oxi_state_guesses_many_sites(self):
+        # 54 N sites with 6 ICSD oxidation states, about 5 million combinations when enumerated
+        guesses = Composition("Al6N54O7Si30Sm6Sr10").oxi_state_guesses()
+        assert guesses[0] == {"Al": 3, "N": -3, "O": -2, "Si": 4, "Sm": 3, "Sr": 2}
 
     def test_oxi_state_decoration(self):
         # Basic test: Get compositions where each element is in a single charge state
