@@ -198,6 +198,8 @@ class ExcitingInput(MSONable):
     ) -> ET.Element:
         """Convert the exciting input parameters to an XML Element object.
 
+        The lockxyz attribute is only written if celltype is "unchanged".
+
         Args:
             celltype (str): Choice of unit cell. Can be either the unit cell
                 from self.structure ("unchanged"), the conventional cell
@@ -242,6 +244,10 @@ class ExcitingInput(MSONable):
         else:
             raise ValueError("Type of unit cell not recognized!")
 
+        if celltype != "unchanged" and self.lockxyz is not None and np.any(self.lockxyz):
+            # lockxyz refers to the Cartesian axes, but the standard cells may be reoriented
+            warnings.warn(f"lockxyz is not written for {celltype=}, use 'unchanged' to keep it.", stacklevel=2)
+
         # write lattice
         basis = new_struct.lattice.matrix
         for idx in range(3):
@@ -263,7 +269,10 @@ class ExcitingInput(MSONable):
 
                 # write atomic positions
                 index += 1
-                _ = ET.SubElement(species, "atom", coord=coord)
+                atom = ET.SubElement(species, "atom", coord=coord)
+                lockxyz = new_struct[j].properties.get("selective_dynamics")
+                if lockxyz is not None and np.any(lockxyz):
+                    atom.set("lockxyz", " ".join("true" if lock else "false" for lock in lockxyz))
 
         # write bandstructure if needed
         if bandstr:

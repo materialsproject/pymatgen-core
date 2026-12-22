@@ -5,6 +5,7 @@ import re
 from xml.etree import ElementTree as ET
 
 import numpy as np
+import pytest
 from numpy.testing import assert_allclose, assert_array_equal
 
 from pymatgen.core import Lattice, Structure
@@ -204,3 +205,27 @@ class TestExcitingInput(MatSciTest):
         lockxyz = np.array([[True, False, True], [False, False, False]])
         exc_in = ExcitingInput(self.get_structure("Si"), lockxyz=lockxyz)
         assert_array_equal(exc_in.lockxyz, lockxyz)
+
+    @pytest.mark.parametrize("cartesian", [False, True])
+    def test_write_lockxyz_round_trip(self, cartesian):
+        # species are written sorted by electronegativity, so Na comes first in the file
+        struct = Structure(Lattice.cubic(5), ["Cl", "Na", "Cl"], [[0, 0, 0], [0.5, 0.5, 0.5], [0.5, 0, 0]])
+        lockxyz = [[True, False, True], [False, True, False], [False, False, False]]
+        string = ExcitingInput(struct, lockxyz=lockxyz).write_string("unchanged", cartesian=cartesian)
+        assert string.count("lockxyz=") == 2  # unlocked atoms keep the default
+        exc_in = ExcitingInput.from_str(string)
+        assert [site.specie.symbol for site in exc_in.structure] == ["Na", "Cl", "Cl"]
+        assert_array_equal(exc_in.lockxyz, [lockxyz[1], lockxyz[0], lockxyz[2]])
+
+    @pytest.mark.parametrize("celltype", ["primitive", "conventional"])
+    def test_write_lockxyz_warns_for_standard_cells(self, celltype):
+        struct = self.get_structure("Si")
+        with pytest.warns(UserWarning, match="lockxyz is not written"):
+            string = ExcitingInput(struct, lockxyz=[[True, False, False], [False] * 3]).write_string(celltype)
+        assert "lockxyz" not in string
+
+    @pytest.mark.parametrize("celltype", ["unchanged", "primitive", "conventional"])
+    def test_write_without_locks(self, celltype, recwarn):
+        exc_in = ExcitingInput(self.get_structure("Si"), lockxyz=[[False] * 3] * 2)
+        assert "lockxyz" not in exc_in.write_string(celltype)
+        assert not [w for w in recwarn if "lockxyz" in str(w.message)]
