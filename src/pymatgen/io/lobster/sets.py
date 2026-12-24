@@ -46,6 +46,7 @@ if TYPE_CHECKING:
             "PBE_52",
             "PBE_54",
             "PBE_64",
+            "PBE_MP",
             "LDA",
             "LDA_52",
             "LDA_54",
