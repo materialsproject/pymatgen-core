@@ -58,6 +58,8 @@ MODULE_DIR = os.path.dirname(os.path.abspath(__file__))
 #     in the PSCTR/header field.
 # We indicate the older release in `functional_dir` as PBE_52, PBE_54, LDA_52, LDA_54.
 # The newer release is indicated as PBE_52_W_HASH, etc.
+# PBE_MP is the set VASP distributes as potpaw_PBE.MP: the PBE POTCARs used by the Materials Project
+#     for its GGA and GGA+U calculations.
 POTCAR_FUNCTIONAL_MAP: dict[str, str] = {
     "PBE": "POT_GGA_PAW_PBE",
     "PBE_52": "POT_GGA_PAW_PBE_52",
@@ -65,6 +67,7 @@ POTCAR_FUNCTIONAL_MAP: dict[str, str] = {
     "PBE_54": "POT_GGA_PAW_PBE_54",
     "PBE_54_W_HASH": "POTPAW_PBE_54",
     "PBE_64": "POT_PAW_PBE_64",
+    "PBE_MP": "POT_GGA_PAW_PBE_MP",
     "LDA": "POT_LDA_PAW",
     "LDA_52": "POT_LDA_PAW_52",
     "LDA_52_W_HASH": "POTPAW_LDA_52",
@@ -2319,7 +2322,7 @@ class PotcarSingle:
         possible_potcar_matches = [
             {"POTCAR_FUNCTIONAL": func, "TITEL": titel_no_spc, **potcar_subvariant}
             for func in self.functional_dir
-            for potcar_subvariant in summary_stats[func].get(titel_no_spc, [])
+            for potcar_subvariant in summary_stats.get(func, {}).get(titel_no_spc, [])
             if potcar_subvariant["VRHFIN"] == vrhfin_no_spc
         ]
 
@@ -2585,7 +2588,7 @@ class PotcarSingle:
 
         identity: dict[str, list] = {"potcar_functionals": [], "potcar_symbols": []}
         for func in self.functional_dir:
-            for ref_psp in _load_potcar_summary_stats()[func].get(self.TITEL.replace(" ", ""), []):
+            for ref_psp in _load_potcar_summary_stats().get(func, {}).get(self.TITEL.replace(" ", ""), []):
                 if self.VRHFIN.replace(" ", "") != ref_psp["VRHFIN"]:
                     continue
 
@@ -2690,10 +2693,10 @@ class Potcar(list, MSONable):
                 there are, use Potcar.FUNCTIONAL_CHOICES. Note that VASP has
                 different versions of the same functional. By default, the old
                 PBE functional is used. If you want the newer ones, use PBE_52 or
-                PBE_54. Note that if you intend to compare your results with the
-                Materials Project, you should use the default setting. You can also
-                override the default by setting PMG_DEFAULT_FUNCTIONAL in your
-                .pmgrc.yaml.
+                PBE_54. If you intend to compare your results with Materials
+                Project GGA or GGA+U data, use PBE_MP, the set that VASP
+                distributes as potpaw_PBE.MP. You can also override the default
+                by setting PMG_DEFAULT_FUNCTIONAL in your .pmgrc.yaml.
             sym_potcar_map (dict): Allows a user to specify a specific element
                 symbol to raw POTCAR mapping.
         """
