@@ -69,6 +69,7 @@ if TYPE_CHECKING:
             "PBE_52",
             "PBE_54",
             "PBE_64",
+            "PBE_MP",
             "LDA",
             "LDA_52",
             "LDA_54",
@@ -170,7 +171,7 @@ class VaspInputSet(InputGenerator, abc.ABC):
             atomic species are grouped together.
         user_potcar_functional (str): Functional to use. Default (None) is to use the
             functional in the config dictionary. Valid values: "PBE", "PBE_52",
-            "PBE_54", "PBE_64", "LDA", "LDA_52", "LDA_54", "PW91", "LDA_US", "PW91_US".
+            "PBE_54", "PBE_64", "PBE_MP", "LDA", "LDA_52", "LDA_54", "PW91", "LDA_US", "PW91_US".
         force_gamma (bool): Force gamma centered kpoint generation. Default (False) is
             to use the Automatic Density kpoint scheme, which will use the Gamma
             centered generation scheme for hexagonal cells, and Monkhorst-Pack otherwise.

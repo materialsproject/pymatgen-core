@@ -1871,6 +1871,25 @@ class TestPotcarSingle:
             potcar = PotcarSingle.from_symbol_and_functional("Fe")
             assert potcar.functional_class == "LDA"
 
+    def test_pbe_mp_functional(self):
+        assert "PBE_MP" in Potcar.FUNCTIONAL_CHOICES
+        psingle = PotcarSingle.from_symbol_and_functional("Li_sv", "PBE_MP")
+        # MP uses the 2001 Li_sv, which later VASP releases replaced with the 10Sep2004 version
+        assert psingle.TITEL == "PAW_PBE Li_sv 23Jan2001"
+        functionals, symbols = psingle.identify_potcar()
+        assert "PBE_MP" in functionals
+        assert symbols == ["Li_sv"]
+
+    def test_functional_without_summary_stats(self, monkeypatch: pytest.MonkeyPatch):
+        """A functional missing from the reference stats must not break validation of any POTCAR."""
+        stats = {func: val for func, val in _SUMM_STATS.items() if func != "PBE_MP"}
+        monkeypatch.setattr("pymatgen.io.vasp.inputs._load_potcar_summary_stats", lambda: stats)
+        psingle = PotcarSingle.from_symbol_and_functional("Li_sv", "PBE_MP")
+        assert psingle.is_valid  # matches the PBE entry
+        functionals, _symbols = psingle.identify_potcar()
+        assert "PBE" in functionals
+        assert "PBE_MP" not in functionals
+
     def test_from_symbol_and_functional_raises(self):
         # test FileNotFoundError on non-existent PMG_VASP_PSP_DIR in SETTINGS
         PMG_VASP_PSP_DIR = "missing-dir"

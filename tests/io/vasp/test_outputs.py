@@ -1596,6 +1596,18 @@ class TestOutcar:
         assert running.nelect == approx(full.nelect)
         assert running.final_energy == approx(full.final_energy)
 
+    def test_running_outcar_truncated_density_matrix(self, tmp_path):
+        # A running +U job can stop writing in the middle of the last onsite density
+        # matrix. Parsing must not hang, and the incomplete matrix is dropped.
+        with zopen(f"{VASP_OUT_DIR}/OUTCAR.LinearResponseU.gz", mode="rt", encoding="utf-8") as file:
+            text = file.read()
+        (tmp_path / "OUTCAR").write_text(text[: text.rindex("spin component  2") + 100], encoding="utf-8")
+
+        full = Outcar(f"{VASP_OUT_DIR}/OUTCAR.LinearResponseU.gz").data["onsite_density_matrices"]
+        running = Outcar(tmp_path / "OUTCAR").data["onsite_density_matrices"]
+        assert len(full) == 256
+        assert running == full[:255]
+
 
 class TestBSVasprun(MatSciTest):
     def test_get_band_structure(self):
@@ -2375,6 +2387,26 @@ class TestWavecar(MatSciTest):
                 Wavecar(f"{VASP_OUT_DIR}/WAVECAR.N2")
         finally:
             Wavecar._generate_G_points = orig_gen_g_points
+
+    def test_plane_wave_count_at_cutoff_sphere(self):
+        # vasp_std WAVECAR (ENCUT = 600 eV, 1 k-point, 1 band) in which G = (-16, 2, -9) at
+        # k = (2/7, 2/7, 0) lies 1.6e-5 eV outside the cutoff sphere with VASP's 2m/hbar^2, but
+        # 3.2e-6 eV inside it with the previously hard-coded 0.262465831. VASP wrote 26645 plane
+        # waves; the rounded constant generated 26646 and raised "Incorrect vasp_type".
+        with (
+            gzip.open(f"{VASP_OUT_DIR}/WAVECAR.encut_boundary.gz", "rb") as src,
+            open("WAVECAR", "wb") as dst,
+        ):
+            copyfileobj(src, dst)
+
+        for vasp_type in (None, "std"):
+            wavecar = Wavecar("WAVECAR", vasp_type=vasp_type)
+            assert wavecar.vasp_type == "std"
+            assert wavecar.encut == approx(600)
+            assert_allclose(wavecar.kpoints[0], [2 / 7, 2 / 7, 0], atol=1e-8)
+            assert len(wavecar.Gpoints[0]) == 26645
+            assert len(wavecar.coeffs[0][0]) == 26645
+            assert [-16, 2, -9] not in wavecar.Gpoints[0].tolist()
 
     def test_generate_nbmax(self):
         self.wavecar._generate_nbmax()
