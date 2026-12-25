@@ -349,6 +349,14 @@ class TestElement(MatSciTest):
         assert Element.Fe.ionization_energy == Element.Fe.ionization_energies[0]
         assert Element.Br.electron_affinity == approx(3.3635883)
 
+        # lists are indexed by ion charge, with None where NIST has no value
+        for el in Element:
+            if el.ionization_energies:
+                assert len(el.ionization_energies) == el.Z, el
+        assert Element.Hs.ionization_energies[18:31] == [None] * 12 + [984]
+        assert Element.Mt.ionization_energies[:5] == [None] * 4 + [50]
+        assert Element.Ds.ionization_energy is None
+
     def test_oxidation_states(self):
         el = Element.Fe
         assert el.oxidation_states == (-2, -1, 1, 2, 3, 4, 5, 6)
