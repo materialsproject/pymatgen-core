@@ -1596,6 +1596,18 @@ class TestOutcar:
         assert running.nelect == approx(full.nelect)
         assert running.final_energy == approx(full.final_energy)
 
+    def test_running_outcar_truncated_density_matrix(self, tmp_path):
+        # A running +U job can stop writing in the middle of the last onsite density
+        # matrix. Parsing must not hang, and the incomplete matrix is dropped.
+        with zopen(f"{VASP_OUT_DIR}/OUTCAR.LinearResponseU.gz", mode="rt", encoding="utf-8") as file:
+            text = file.read()
+        (tmp_path / "OUTCAR").write_text(text[: text.rindex("spin component  2") + 100], encoding="utf-8")
+
+        full = Outcar(f"{VASP_OUT_DIR}/OUTCAR.LinearResponseU.gz").data["onsite_density_matrices"]
+        running = Outcar(tmp_path / "OUTCAR").data["onsite_density_matrices"]
+        assert len(full) == 256
+        assert running == full[:255]
+
 
 class TestBSVasprun(MatSciTest):
     def test_get_band_structure(self):
@@ -1877,6 +1889,56 @@ class TestChgcar(MatSciTest):
             "0.2000000000E+01",
             "0.3000000000E+01",
         ]
+
+    # Minimal spin-polarized CHGCAR (one Si atom, 2x2x2 grid) in which VASP-style Fortran
+    # float overflow markers replace one grid value of the magnetization block and one
+    # augmentation occupancy.
+    CHGCAR_FLOAT_OVERFLOW = """dummy
+   1.00000000000000
+     3.000000    0.000000    0.000000
+     0.000000    3.000000    0.000000
+     0.000000    0.000000    3.000000
+   Si
+     1
+Direct
+  0.000000  0.000000  0.000000
+
+    2    2    2
+ 0.10000000000E+01 0.20000000000E+01 0.30000000000E+01 0.40000000000E+01 0.50000000000E+01
+ 0.60000000000E+01 0.70000000000E+01 0.80000000000E+01
+augmentation occupancies   1   4
+  0.1000000E+00  0.2000000E+00  0.3000000E+00  0.4000000E+00
+  0.00000000E+00
+    2    2    2
+ 0.10000000000E+00 0.20000000000E+00 0.30000000000E+00 0.40000000000E+00 0.50000000000E+00
+ ***************** 0.70000000000E+00 0.80000000000E+00
+augmentation occupancies   1   4
+  0.1000000E-01  ************  0.3000000E-01  0.4000000E-01
+"""
+
+    def test_float_overflow_parsed_as_nan(self):
+        path = Path(self.tmp_path) / "CHGCAR_overflow"
+        path.write_text(self.CHGCAR_FLOAT_OVERFLOW, encoding="utf-8")
+        with pytest.warns(UserWarning, match=r"Float overflow \(\*+\) encountered in volumetric data"):
+            chgcar = Chgcar.from_file(path)
+
+        # values are stored x-fastest, so the 6th value of the block is at [1, 0, 1]
+        assert_allclose(chgcar.data["total"].ravel(order="F"), np.arange(1, 9))
+        diff = chgcar.data["diff"].ravel(order="F")
+        assert np.isnan(diff[5])
+        assert np.isnan(chgcar.data["diff"][1, 0, 1])
+        assert_allclose(np.delete(diff, 5), [0.1, 0.2, 0.3, 0.4, 0.5, 0.7, 0.8])
+
+        assert_allclose(chgcar.data_aug["total"][1], [0.1, 0.2, 0.3, 0.4])
+        aug_diff = chgcar.data_aug["diff"][1]
+        assert np.isnan(aug_diff[1])
+        assert_allclose(np.delete(aug_diff, 1), [0.01, 0.03, 0.04])
+
+    def test_invalid_token_still_raises(self):
+        path = Path(self.tmp_path) / "CHGCAR_invalid"
+        path.write_text(self.CHGCAR_FLOAT_OVERFLOW.replace("*****************", "abc"), encoding="utf-8")
+        with pytest.raises(ValueError, match="Expected 8 values, got 5"):
+            Chgcar.from_file(path)
 
     def test_soc_chgcar(self):
         assert set(self.chgcar_NiO_soc.data) == {
@@ -2325,6 +2387,26 @@ class TestWavecar(MatSciTest):
                 Wavecar(f"{VASP_OUT_DIR}/WAVECAR.N2")
         finally:
             Wavecar._generate_G_points = orig_gen_g_points
+
+    def test_plane_wave_count_at_cutoff_sphere(self):
+        # vasp_std WAVECAR (ENCUT = 600 eV, 1 k-point, 1 band) in which G = (-16, 2, -9) at
+        # k = (2/7, 2/7, 0) lies 1.6e-5 eV outside the cutoff sphere with VASP's 2m/hbar^2, but
+        # 3.2e-6 eV inside it with the previously hard-coded 0.262465831. VASP wrote 26645 plane
+        # waves; the rounded constant generated 26646 and raised "Incorrect vasp_type".
+        with (
+            gzip.open(f"{VASP_OUT_DIR}/WAVECAR.encut_boundary.gz", "rb") as src,
+            open("WAVECAR", "wb") as dst,
+        ):
+            copyfileobj(src, dst)
+
+        for vasp_type in (None, "std"):
+            wavecar = Wavecar("WAVECAR", vasp_type=vasp_type)
+            assert wavecar.vasp_type == "std"
+            assert wavecar.encut == approx(600)
+            assert_allclose(wavecar.kpoints[0], [2 / 7, 2 / 7, 0], atol=1e-8)
+            assert len(wavecar.Gpoints[0]) == 26645
+            assert len(wavecar.coeffs[0][0]) == 26645
+            assert [-16, 2, -9] not in wavecar.Gpoints[0].tolist()
 
     def test_generate_nbmax(self):
         self.wavecar._generate_nbmax()
