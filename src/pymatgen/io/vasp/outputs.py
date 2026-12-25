@@ -2771,6 +2771,12 @@ class Outcar:
                 self.data[attribute_name] = retained_data
             return retained_data
 
+        # Drop the text after the last header if no footer follows it, e.g. in the OUTCAR of
+        # a running job. The regex below backtracks catastrophically on a table without footer
+        *_, last_header = re.finditer(header_pattern, text, re.MULTILINE | re.DOTALL)
+        if not re.search(footer_pattern, text[last_header.end() :], re.MULTILINE | re.DOTALL):
+            text = text[: last_header.end()]
+
         table_pattern_text = header_pattern + r"\s*^(?P<table_body>(?:\s+" + row_pattern + r")+)\s+" + footer_pattern
         table_pattern = re.compile(table_pattern_text, re.MULTILINE | re.DOTALL)
         rp = re.compile(row_pattern)
@@ -3102,7 +3108,8 @@ class Outcar:
         # Therefore regex assumes f, but filter out None values if d.
         header_pattern = r"spin component  1\n"
         row_pattern = r"[^\S\r\n]*(?:(-?[\d.]+))" + r"(?:[^\S\r\n]*(-?[\d.]+)[^\S\r\n]*)?" * 6 + r".*?"
-        footer_pattern = r"\nspin component  2"
+        # The footer includes the spin 2 matrix, so that a truncated one is dropped for both spins
+        footer_pattern = r"\nspin component  2\n.*?\n occupancies and eigenvectors"
         spin1_component = self.read_table_pattern(
             header_pattern,
             row_pattern,
