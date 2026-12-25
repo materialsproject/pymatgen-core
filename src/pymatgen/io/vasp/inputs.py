@@ -2496,10 +2496,20 @@ class PotcarSingle:
             if os.path.isfile(path):
                 return cls.from_file(path)
 
-        raise FileNotFoundError(
+        msg = (
             f"You do not have the right POTCAR with {functional=} and {symbol=}\n"
             f"in your {PMG_VASP_PSP_DIR=}.\nPaths tried:\n- " + "\n- ".join(paths_to_try)
         )
+        if functional == "PBE_MP":
+            msg += (
+                "\n\nPBE_MP is VASP's potpaw_PBE.MP, the default of MPRelaxSet and the sets built on it. To set it up, "
+                "download potpaw_PBE.MP from the VASP portal and run\n"
+                "    pmg config -p <path>/potpaw_PBE.MP <PMG_VASP_PSP_DIR>\n"
+                f"If this creates a folder named potpaw_PBE.MP, rename it to {cls.functional_dir[functional]}.\n"
+                'To use your PBE POTCARs instead, pass user_potcar_functional="PBE" to the input set. '
+                "Results may then not be comparable with Materials Project data."
+            )
+        raise FileNotFoundError(msg)
 
     @staticmethod
     def compare_potcar_stats(

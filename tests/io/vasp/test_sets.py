@@ -212,8 +212,13 @@ class TestMITMPRelaxSet(MatSciTest):
         """Without the PBE_MP POTCARs, MPRelaxSet must not silently fall back to another PBE set."""
         shutil.copytree(f"{FAKE_POTCAR_DIR}/POT_GGA_PAW_PBE", tmp_path / "POT_GGA_PAW_PBE")
         monkeypatch.setitem(SETTINGS, "PMG_VASP_PSP_DIR", str(tmp_path))
-        with pytest.raises(FileNotFoundError, match="functional='PBE_MP'"):
+        with pytest.raises(FileNotFoundError, match="functional='PBE_MP'") as exc_info:
             _ = MPRelaxSet(self.structure).potcar
+        assert "pmg config -p <path>/potpaw_PBE.MP" in str(exc_info.value)
+        assert 'user_potcar_functional="PBE"' in str(exc_info.value)
+
+        # the suggested opt-out works with only the PBE POTCARs installed
+        assert MPRelaxSet(self.structure, user_potcar_functional="PBE").potcar.functional == "PBE"
 
     def test_no_structure_init(self):
         # basic test of initialization with no structure.
