@@ -1317,6 +1317,10 @@ class MPRelaxSet(VaspInputSet):
     The LDAUU parameters are also different due to the different PSPs used,
     which result in different fitted values.
 
+    The POTCARs are the PBE_MP set, which VASP distributes as potpaw_PBE.MP. It contains
+    the versions used for the GGA and GGA+U data in the Materials Project, some of which
+    (e.g. Li_sv, Mg_pv, Na_pv and Ge_d) differ from those in later VASP releases.
+
     Args:
         structure (Structure): The Structure to create inputs for. If None, the input
             set is initialized without a Structure but one must be set separately before

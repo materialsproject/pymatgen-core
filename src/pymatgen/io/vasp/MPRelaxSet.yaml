@@ -80,7 +80,8 @@ INCAR:
   SIGMA: 0.05
 KPOINTS:
   reciprocal_density: 64
-POTCAR_FUNCTIONAL: PBE
+# PBE_MP is VASP's potpaw_PBE.MP, the POTCARs used for the GGA and GGA+U data in the Materials Project
+POTCAR_FUNCTIONAL: PBE_MP
 POTCAR:
   Ac: Ac
   Ag: Ag

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 from glob import glob
 from types import SimpleNamespace
 from zipfile import ZipFile
@@ -120,11 +121,11 @@ class TestSetChangeCheck(MatSciTest):
             "VASPIncarBase.yaml": "8c1ce90d6697e45b650e1881e2b3d82a733dba17fb1bd73747a38261ec65a4c4",
             "MPSCANRelaxSet.yaml": "3b426fc82bf541a805109f118954af0cc93aa69c4a10b67f0724962d4d0b30e9",
             "PBE64Base.yaml": "b1e50555b6cebbadfbf2ad87fd53bb961fac3301365b8a1327e07a5bd19110e8",
-            "MPRelaxSet.yaml": "c9b0a519588fb3709509a9f9964632692584905e2961a0fe2e5f657561913083",
+            "MPRelaxSet.yaml": "e0ebd8ab9eb7cd662059ecb0248a470f872e340ae5574fa05b7325acf45b1629",
             "MITRelaxSet.yaml": "0b4bec619fa860dac648584853c3b3d5407e4148a85d0e95024fbd1dc315669d",
             "vdW_parameters.yaml": "7d2599a855533865335a313c043b6f89e03fc2633c88b6bc721723d94cc862bd",
             "MatPESStaticSet.yaml": "a3c394c6daf5239b1a6d0460bc0fc53fc1cb8a1cb620692f1de38e16367f6eb4",
-            "MPAbsorptionSet.yaml": "e49cd0ab87864f1c244e9b5ceb4703243116ec1fbb8958a374ddff07f7a5625c",
+            "MPAbsorptionSet.yaml": "db9824449c465b93418d619ee4c001eaeb88fe99160e0246c96151d7756e93c2",
             "PBE54Base.yaml": "cdffe123eca8b19354554b60a7f8de9b8776caac9e1da2bd2a0516b7bfac8634",
             "MP24RelaxSet.yaml": "f127fe2e0c7982fef9dfd95d0e77ddf03d2c2b10eb74959209b2e9a5afd55e7b",
         }
@@ -197,6 +198,27 @@ class TestMITMPRelaxSet(MatSciTest):
         assert vis.potcar[0].keywords["TITEL"] == "PAW_PBE Fe_pv 02Aug2007"
         assert vis.potcar[1].keywords["TITEL"] == "PAW_PBE P 06Sep2000"
         assert vis.potcar[2].keywords["TITEL"] == "PAW_PBE O 08Apr2002"
+
+    def test_mp_gga_sets_use_pbe_mp(self):
+        """The sets built on MPRelaxSet use the POTCARs of the MP GGA/GGA+U data; the MIT sets do not."""
+        for input_set in (MPRelaxSet, MPStaticSet, MPNonSCFSet, MPMetalRelaxSet, MVLSlabSet):
+            assert input_set.CONFIG["POTCAR_FUNCTIONAL"] == "PBE_MP"
+        assert MITRelaxSet.CONFIG["POTCAR_FUNCTIONAL"] == "PBE"
+
+        vis = MPRelaxSet(self.structure)
+        assert vis.potcar_functional == vis.potcar.functional == "PBE_MP"
+
+    def test_missing_pbe_mp_potcars_raises(self, tmp_path, monkeypatch: pytest.MonkeyPatch):
+        """Without the PBE_MP POTCARs, MPRelaxSet must not silently fall back to another PBE set."""
+        shutil.copytree(f"{FAKE_POTCAR_DIR}/POT_GGA_PAW_PBE", tmp_path / "POT_GGA_PAW_PBE")
+        monkeypatch.setitem(SETTINGS, "PMG_VASP_PSP_DIR", str(tmp_path))
+        with pytest.raises(FileNotFoundError, match="functional='PBE_MP'") as exc_info:
+            _ = MPRelaxSet(self.structure).potcar
+        assert "pmg config -p <path>/potpaw_PBE.MP" in str(exc_info.value)
+        assert 'user_potcar_functional="PBE"' in str(exc_info.value)
+
+        # the suggested opt-out works with only the PBE POTCARs installed
+        assert MPRelaxSet(self.structure, user_potcar_functional="PBE").potcar.functional == "PBE"
 
     def test_no_structure_init(self):
         # basic test of initialization with no structure.
@@ -1587,7 +1609,7 @@ class TestMVLSlabSet(MatSciTest):
         assert incar_slab["NELMIN"] == 8
         # No volume relaxation during slab calculations
         assert incar_slab["ISIF"] == 2
-        assert potcar_slab.functional == "PBE"
+        assert potcar_slab.functional == "PBE_MP"
         assert potcar_slab.symbols[1] == "O"
         assert potcar_slab.symbols[0] == "Li_sv"
         assert poscar_slab.structure.formula == self.slab.formula
