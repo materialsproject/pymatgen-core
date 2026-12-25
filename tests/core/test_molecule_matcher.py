@@ -346,6 +346,49 @@ class TestKabschMatcher:
 
 
 class TestHungarianOrderMatcher:
+    @pytest.mark.parametrize("stretch", [0, 0.002])
+    def test_perturbed_benzene(self, stretch):
+        theta = np.arange(6) * np.pi / 3
+        ring = np.column_stack((np.cos(theta), np.sin(theta), np.zeros(6)))
+        ideal = np.vstack((1.4 * ring, 2.48 * ring))
+        species = ["C"] * 6 + ["H"] * 6
+        target = Molecule(species, ideal * [1 + stretch, 1, 1])
+        moving = Molecule(species, ideal + np.random.default_rng(123).normal(scale=0.005, size=ideal.shape))
+
+        # The known pairing bounds the RMSD even when both rings are slightly distorted.
+        p = moving.cart_coords - moving.center_of_mass
+        q = target.cart_coords - target.center_of_mass
+        bound = np.sqrt(np.mean(np.sum((p @ KabschMatcher.kabsch(p, q) - q) ** 2, axis=1)))
+        candidate = Molecule.from_sites([moving[i] for i in [2, 4, 5, 1, 0, 3, 7, 10, 8, 11, 6, 9]])
+        expected = HungarianOrderMatcher(target).match(candidate)[-1]
+        assert 0 < expected <= bound + 1e-10
+        for seed in range(5):
+            rotate(target, seed)
+            rotate(candidate, seed + 5)
+            assert HungarianOrderMatcher(target).fit(candidate)[1] == approx(expected, abs=1e-10)
+
+    def test_perturbed_methane(self):
+        coords = np.array([[0, 0, 0], [1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]) * 1.09 / np.sqrt(3)
+        target = Molecule(["C", "H", "H", "H", "H"], coords)
+        candidate = Molecule.from_sites([target[i] for i in [0, 2, 1, 3, 4]])
+        perturb(candidate, 0.002, seed=13)
+        expected = HungarianOrderMatcher(target).match(candidate)[-1]
+        assert 0 < expected < 0.01
+        for seed in range(5):
+            rotate(candidate, seed)
+            assert HungarianOrderMatcher(target).match(candidate)[-1] == approx(expected, abs=1e-10)
+
+    @pytest.mark.parametrize("height", [0, 1])
+    def test_tied_anchor_permutations(self, height):
+        # Synthetic triangle and square with equal projected radii but inequivalent sites.
+        angles = np.deg2rad([0, 120, 240, 50, 140, 230, 320])
+        coords = np.column_stack((2 * np.cos(angles), 2 * np.sin(angles), [0] * 3 + [height] * 4))
+        target = Molecule(["C"] * 3 + ["H"] * 4, coords)
+        for order in ([3, 4, 5, 6, 0, 1, 2], [1, 2, 0, 3, 4, 5, 6]):
+            candidate = Molecule.from_sites([target[i] for i in order])
+            rotate(candidate, seed=42)
+            assert HungarianOrderMatcher(target).match(candidate)[-1] == approx(0, abs=1e-10)
+
     @pytest.mark.parametrize("displacement", [0.0, 0.02])
     def test_independent_rotations(self, displacement):
         # Formic acid. A half-turn about z used to swap the C-bound and O-bound hydrogens.
