@@ -2189,9 +2189,10 @@ class TestVaspInput(MatSciTest):
 def test_potcar_summary_stats() -> None:
     potcar_summary_stats = loadfn(POTCAR_STATS_PATH)
 
-    assert len(potcar_summary_stats) == 16
+    assert len(potcar_summary_stats) == 17
     n_potcars_per_functional = {
         "PBE": 251,
+        "PBE_MP": 250,
         "PBE_52": 303,
         "PBE_54": 326,
         "PBE_64": 343,
