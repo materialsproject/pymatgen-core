@@ -1319,6 +1319,50 @@ Gd1 5.05 5.05 0.0"""
         assert self.mcif_ncl.get_bibtex_string() == ref_bibtex_string
 
 
+@pytest.mark.parametrize("lattice", [Lattice.cubic(4.2), Lattice.from_parameters(4.2, 5.1, 6.3, 76, 83, 104)])
+def test_cif_writer_magnetic_identity_symmetry(lattice):
+    struct = Structure(
+        lattice,
+        ["Fe", "Co", "O"],
+        [[0, 0, 0], [0.25, 0.25, 0.25], [0.5, 0.5, 0.5]],
+        site_properties={"magmom": [[1, 2, 0], [0, 1, -2], [0, 0, 0]]},
+    )
+
+    magnetic = str(CifWriter(struct, write_magmoms=True))
+    block = CifBlock.from_str(magnetic)
+    assert block["_symmetry_equiv_pos_site_id"] == ["1"]
+    assert block["_symmetry_equiv_pos_as_xyz"] == ["x, y, z"]
+    for category in ("_space_group_symop_magn_operation", "_space_group_symop_magn_centering"):
+        loop = [f"{category}.id", f"{category}.xyz"]
+        assert block.loops.count(loop) == 1
+        assert block[loop[0]] == ["1"]
+        assert block[loop[1]] == ["x,y,z,+1"]
+    assert not any(key.startswith("_parent_propagation_vector") for key in block.data)
+
+    parser = CifParser.from_str(magnetic)
+    assert parser.feature_flags["magcif"]
+    parsed = parser.parse_structures(primitive=False)[0]
+    assert not any("No magnetic symmetry detected" in msg for msg in parser.warnings)
+    assert len(parsed) == len(struct)
+    assert parsed.lattice.matrix == approx(struct.lattice.matrix, abs=1e-7)
+    expected = {site.specie.symbol: site for site in struct}
+    assert {site.specie.symbol for site in parsed} == set(expected)
+    for site in parsed:
+        expected_site = expected[site.specie.symbol]
+        assert site.frac_coords == approx(expected_site.frac_coords)
+        assert Magmom(site.properties["magmom"]).global_moment == approx(
+            Magmom(expected_site.properties["magmom"]).global_moment, abs=1e-7
+        )
+
+    with pytest.warns(UserWarning, match="disabling symmetry detection"):
+        assert str(CifWriter(struct, symprec=0.01, write_magmoms=True)) == magnetic
+
+    ordinary = CifBlock.from_str(str(CifWriter(struct)))
+    assert ordinary["_symmetry_equiv_pos_site_id"] == ["1"]
+    assert ordinary["_symmetry_equiv_pos_as_xyz"] == ["x, y, z"]
+    assert not any(key.startswith(("_space_group_symop_magn_", "_atom_site_moment_")) for key in ordinary.data)
+
+
 def test_cif_writer_non_unique_labels(capsys):
     # https://github.com/materialsproject/pymatgen/issues/3761
     parser = CifParser(f"{TEST_FILES_DIR}/cif/garnet.cif")

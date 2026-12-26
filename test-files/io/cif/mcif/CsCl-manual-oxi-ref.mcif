@@ -17,6 +17,14 @@ loop_
  _symmetry_equiv_pos_as_xyz
   1  'x, y, z'
 loop_
+ _space_group_symop_magn_operation.id
+ _space_group_symop_magn_operation.xyz
+  1  x,y,z,+1
+loop_
+ _space_group_symop_magn_centering.id
+ _space_group_symop_magn_centering.xyz
+  1  x,y,z,+1
+loop_
  _atom_type_symbol
  _atom_type_oxidation_number
   Cs+  1.0
