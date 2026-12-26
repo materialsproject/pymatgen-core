@@ -1745,6 +1745,19 @@ class CifWriter:
             ["_symmetry_equiv_pos_site_id", "_symmetry_equiv_pos_as_xyz"],
         ]
 
+        if write_magmoms:
+            # The full input cell is written in P1, with no magnetic symmetry reduction.
+            blocks["_space_group_symop_magn_operation.id"] = ["1"]
+            blocks["_space_group_symop_magn_operation.xyz"] = ["x,y,z,+1"]
+            blocks["_space_group_symop_magn_centering.id"] = ["1"]
+            blocks["_space_group_symop_magn_centering.xyz"] = ["x,y,z,+1"]
+            loops.extend(
+                [
+                    ["_space_group_symop_magn_operation.id", "_space_group_symop_magn_operation.xyz"],
+                    ["_space_group_symop_magn_centering.id", "_space_group_symop_magn_centering.xyz"],
+                ]
+            )
+
         try:
             symbol_to_oxi_num = {_clean_species(el): float(el.oxi_state or 0) for el in sorted(comp.elements)}
             blocks["_atom_type_symbol"] = list(symbol_to_oxi_num.keys())
