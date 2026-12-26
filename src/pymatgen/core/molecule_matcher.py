@@ -962,11 +962,16 @@ class BruteForceOrderMatcher(KabschMatcher):
 
 
 class HungarianOrderMatcher(KabschMatcher):
-    """Pre-align the molecules based on their principal inertia
-    axis and then re-orders the input atom list using the Hungarian method.
+    """Match atoms of the same element using Hungarian assignment in molecular frames.
+
+    Try the four relative axis sign choices that preserve handedness and
+    keep the assignment with the lowest Kabsch RMSD. For nearly symmetric
+    molecules, also try frames defined by atom positions. When one pair
+    of moments is close, retain the isolated axis in an additional trial
+    and orient its perpendicular plane using projected sites.
 
     Notes:
-        This method cannot guarantee the best match but is very fast.
+        This heuristic tests at most three frame pairs and cannot guarantee a global minimum.
 
         When aligning molecules, the atoms of the two molecules **must** have same number
         of atoms from the same species.
@@ -1045,9 +1050,7 @@ class HungarianOrderMatcher(KabschMatcher):
 
     @staticmethod
     def permutations(p_atoms, p_centroid, p_weights, q_atoms, q_centroid, q_weights):
-        """Generate two possible permutations of atom order. This method uses the principle component
-        of the inertia tensor to pre-align the molecules and hungarian method to determine the order.
-        There are always two possible permutation depending on the way to pre-aligning the molecules.
+        """Generate four assignments per frame pair, up to twelve for nearly symmetric inputs.
 
         Args:
             p_atoms: atom numbers
@@ -1057,35 +1060,95 @@ class HungarianOrderMatcher(KabschMatcher):
             q_centroid: array of atom positions
             q_weights: array of atom weights
 
-        Yield:
-            perm_inds: array of atoms' order
+        Yields:
+            An array of candidate indices in target order for each sign choice.
         """
-        # get the principal axis of P and Q
-        p_axis = HungarianOrderMatcher.get_principal_axis(p_centroid, p_weights)
-        q_axis = HungarianOrderMatcher.get_principal_axis(q_centroid, q_weights)
+        p_local, p_close, p_degenerate, p_axes = HungarianOrderMatcher._principal_coordinates(
+            p_centroid, p_weights, p_atoms
+        )
+        q_local, q_close, q_degenerate, q_axes = HungarianOrderMatcher._principal_coordinates(
+            q_centroid, q_weights, q_atoms
+        )
+        xy_close, yz_close = p_close | q_close
+        pairs = [(p_local, q_local)]
+        if (xy_close or yz_close) and not (p_degenerate and q_degenerate):
+            # A small distortion can rotate only one set of principal axes. Compare
+            # both structures in atom-based frames while keeping the original trials.
+            p_anchor = p_local if p_degenerate else HungarianOrderMatcher._anchor_coordinates(p_centroid, p_atoms)
+            q_anchor = q_local if q_degenerate else HungarianOrderMatcher._anchor_coordinates(q_centroid, q_atoms)
+            pairs.append((p_anchor, q_anchor))
+        if xy_close != yz_close:
+            # Keep the same isolated axis on both sides, even if only one molecule
+            # is a symmetric top. No axis is unique when both gaps are small.
+            index = 2 if xy_close else 0
+            p_projected = HungarianOrderMatcher._anchor_coordinates(p_centroid, p_atoms, p_axes[:, index])
+            q_projected = HungarianOrderMatcher._anchor_coordinates(q_centroid, q_atoms, q_axes[:, index])
+            pairs.append((p_projected, q_projected))
 
-        # rotate Q onto P considering that the axis are parallel and antiparallel
-        for target_axis in (p_axis, -p_axis):
-            U = HungarianOrderMatcher.rotation_matrix_vectors(q_axis, target_axis)
-            p_centroid_test = np.dot(p_centroid, U)
+        groups = [(np.flatnonzero(p_atoms == z), np.flatnonzero(q_atoms == z)) for z in np.unique(p_atoms)]
+        for moving, target in pairs:
+            # Flipping zero or two axes preserves handedness.
+            for signs in ((1, 1, 1), (1, -1, -1), (-1, 1, -1), (-1, -1, 1)):
+                trial = moving * signs
+                perm_inds = np.empty(len(p_atoms), dtype=int)
+                for p_idx, q_idx in groups:
+                    if len(p_idx) == 1:
+                        perm_inds[q_idx] = p_idx
+                        continue
+                    # Round only for deterministic assignment ties. The fit uses full precision.
+                    cost = cdist(target[q_idx], trial[p_idx]).round(12)
+                    _, cols = linear_sum_assignment(cost)
+                    perm_inds[q_idx] = p_idx[cols]
+                yield perm_inds
 
-            # generate full view from q shape to fill in atom view on the fly
-            perm_inds = np.zeros(len(p_atoms), dtype=np.int64)
+    @staticmethod
+    def _principal_coordinates(coords, weights, atoms):
+        """Return frame coordinates, close moment pairs, degeneracy and principal axes."""
+        moments, axes = HungarianOrderMatcher._principal_axes(coords, weights)
+        gaps = np.diff(moments)
+        close = gaps <= 0.01 * moments[-1]
+        if gaps.min() <= np.sqrt(np.finfo(float).eps) * moments[-1]:
+            return HungarianOrderMatcher._anchor_coordinates(coords, atoms), close, True, axes
+        x, y = axes[:, :2].T
+        local = coords @ np.column_stack((x, y, np.cross(x, y)))
+        return local, close, False, axes
 
-            for specie in np.unique(p_atoms):
-                p_atom_inds = np.where(p_atoms == specie)[0]
-                q_atom_inds = np.where(q_atoms == specie)[0]
-                A = q_centroid[q_atom_inds]
-                B = p_centroid_test[p_atom_inds]
+    @staticmethod
+    def _anchor_coordinates(coords, atoms, axis=None):
+        """Orient sites around the supplied principal axis or the direction of the farthest site."""
+        radius = np.linalg.norm(coords, axis=1).max()
+        if not radius:
+            return np.zeros_like(coords)
 
-                # Perform Hungarian analysis on distance matrix between atoms of 1st
-                # structure and trial structure
-                distances = cdist(A, B, "euclidean")
-                _a_inds, b_inds = linear_sum_assignment(distances)
+        def environment(idx):
+            # Sort distances within each element. Only identical keys fall back to site order.
+            distances = np.linalg.norm(coords - coords[idx], axis=1) / radius
+            return tuple(distances[np.lexsort((distances, atoms))].round(5))
 
-                perm_inds[q_atom_inds] = p_atom_inds[b_inds]
+        def longest(vectors):
+            lengths = np.linalg.norm(vectors, axis=1)
+            length = lengths.max()
+            if length == 0:
+                return vectors[0], length
+            # Allow for coordinates supplied at single precision. Prefer higher atomic numbers.
+            tied = np.flatnonzero(lengths >= length * (1 - 1e-6))
+            tied = tied[atoms[tied] == atoms[tied].max()]
+            idx = tied[0] if len(tied) == 1 else min(tied, key=environment)
+            return vectors[idx], lengths[idx]
 
-            yield perm_inds
+        if axis is None:
+            first, scale = longest(coords)
+            x = first / scale
+        else:
+            x = axis
+        along = coords @ x
+        second, length = longest(coords - np.outer(along, x))
+        if length <= radius * 1e-12:
+            # Linear molecules have no transverse direction.
+            return np.column_stack((along, np.zeros((len(coords), 2))))
+        z = np.cross(x, second)
+        z /= np.linalg.norm(z)
+        return coords @ np.column_stack((x, np.cross(z, x), z))
 
     @staticmethod
     def get_principal_axis(coords, weights):
@@ -1098,6 +1161,11 @@ class HungarianOrderMatcher(KabschMatcher):
         Returns:
             Array of dim 3 containing the principal axis
         """
+        return HungarianOrderMatcher._principal_axes(coords, weights)[1][:, 0]
+
+    @staticmethod
+    def _principal_axes(coords, weights):
+        """Return the principal moments and axes in order of increasing inertia."""
         Ixx = Iyy = Izz = Ixy = Ixz = Iyz = 0.0
 
         for (x, y, z), wt in zip(coords, weights, strict=True):
@@ -1111,14 +1179,14 @@ class HungarianOrderMatcher(KabschMatcher):
 
         inertia_tensor = np.array([[Ixx, Ixy, Ixz], [Ixy, Iyy, Iyz], [Ixz, Iyz, Izz]])
 
-        _eigvals, eigvecs = np.linalg.eigh(inertia_tensor)
-
-        return eigvecs[:, 0]
+        return np.linalg.eigh(inertia_tensor)
 
     @staticmethod
     def rotation_matrix_vectors(v1, v2):
         """Get the rotation matrix that rotates v1 onto v2 using
         Rodrigues' rotation formula.
+
+        Retained for API compatibility. Molecular frame matching no longer calls this method.
 
         See more: https://math.stackexchange.com/a/476311
 

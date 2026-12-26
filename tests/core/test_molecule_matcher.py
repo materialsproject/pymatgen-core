@@ -346,6 +346,127 @@ class TestKabschMatcher:
 
 
 class TestHungarianOrderMatcher:
+    @pytest.mark.parametrize("name", ["cyclopropane", "ammonia", "ethane"])
+    def test_perturbed_symmetric_top(self, name):
+        # Oblate tops have a unique largest moment. Ethane has a unique smallest moment.
+        angles = np.arange(3) * 2 * np.pi / 3
+        ring = np.column_stack((np.cos(angles), np.sin(angles), np.zeros(3)))
+        if name == "ammonia":
+            species = ["N"] + ["H"] * 3
+            coords = np.vstack(([0, 0, 0.38], 0.94 * ring))
+        elif name == "ethane":
+            species = ["C"] * 2 + ["H"] * 6
+            end = np.array([0, 0, 0.77])
+            hydrogens = 1.026 * ring + [0, 0, 1.134]
+            coords = np.vstack((end, -end, hydrogens, -hydrogens))
+        else:
+            species = ["C"] * 3 + ["H"] * 6
+            coords = np.vstack((0.873 * ring, 1.45 * ring + [0, 0, 0.91], 1.45 * ring - [0, 0, 0.91]))
+
+        target = Molecule(species, coords)
+        moving = target.copy()
+        perturb(moving, 0.005, seed=7)
+        # For these ideal tops the original pairing attains the exhaustive minimum.
+        p = moving.cart_coords - moving.center_of_mass
+        q = target.cart_coords - target.center_of_mass
+        expected = np.sqrt(np.mean(np.sum((p @ KabschMatcher.kabsch(p, q) - q) ** 2, axis=1)))
+        for seed in range(5):
+            rotate(target, seed)
+            rotate(moving, seed + 5)
+            candidate = moving.copy()
+            permute(candidate, seed)
+            assert HungarianOrderMatcher(target).match(candidate)[-1] == approx(expected, abs=1e-10)
+            assert HungarianOrderMatcher(candidate).fit(target)[1] == approx(expected, abs=1e-10)
+
+    @pytest.mark.parametrize("stretch", [0, 0.002])
+    def test_perturbed_benzene(self, stretch):
+        theta = np.arange(6) * np.pi / 3
+        ring = np.column_stack((np.cos(theta), np.sin(theta), np.zeros(6)))
+        ideal = np.vstack((1.4 * ring, 2.48 * ring))
+        species = ["C"] * 6 + ["H"] * 6
+        target = Molecule(species, ideal * [1 + stretch, 1, 1])
+        moving = Molecule(species, ideal + np.random.default_rng(123).normal(scale=0.005, size=ideal.shape))
+
+        # The known pairing bounds the RMSD even when both rings are slightly distorted.
+        p = moving.cart_coords - moving.center_of_mass
+        q = target.cart_coords - target.center_of_mass
+        bound = np.sqrt(np.mean(np.sum((p @ KabschMatcher.kabsch(p, q) - q) ** 2, axis=1)))
+        candidate = Molecule.from_sites([moving[i] for i in [2, 4, 5, 1, 0, 3, 7, 10, 8, 11, 6, 9]])
+        expected = HungarianOrderMatcher(target).match(candidate)[-1]
+        assert 0 < expected <= bound + 1e-10
+        for seed in range(5):
+            rotate(target, seed)
+            rotate(candidate, seed + 5)
+            assert HungarianOrderMatcher(target).fit(candidate)[1] == approx(expected, abs=1e-10)
+
+    def test_perturbed_methane(self):
+        coords = np.array([[0, 0, 0], [1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]) * 1.09 / np.sqrt(3)
+        target = Molecule(["C", "H", "H", "H", "H"], coords)
+        candidate = Molecule.from_sites([target[i] for i in [0, 2, 1, 3, 4]])
+        perturb(candidate, 0.002, seed=13)
+        expected = HungarianOrderMatcher(target).match(candidate)[-1]
+        assert 0 < expected < 0.01
+        for seed in range(5):
+            rotate(candidate, seed)
+            assert HungarianOrderMatcher(target).match(candidate)[-1] == approx(expected, abs=1e-10)
+
+    @pytest.mark.parametrize("height", [0, 1])
+    def test_tied_anchor_permutations(self, height):
+        # Synthetic triangle and square with equal projected radii but inequivalent sites.
+        angles = np.deg2rad([0, 120, 240, 50, 140, 230, 320])
+        coords = np.column_stack((2 * np.cos(angles), 2 * np.sin(angles), [0] * 3 + [height] * 4))
+        target = Molecule(["C"] * 3 + ["H"] * 4, coords)
+        for order in ([3, 4, 5, 6, 0, 1, 2], [1, 2, 0, 3, 4, 5, 6]):
+            candidate = Molecule.from_sites([target[i] for i in order])
+            rotate(candidate, seed=42)
+            assert HungarianOrderMatcher(target).match(candidate)[-1] == approx(0, abs=1e-10)
+
+    @pytest.mark.parametrize("displacement", [0.0, 0.02])
+    def test_independent_rotations(self, displacement):
+        # Formic acid. A half-turn about z used to swap the C-bound and O-bound hydrogens.
+        species = ["O", "C", "O", "H", "H"]
+        xyz = np.array(
+            [
+                [-0.5608, 1.1782, -0.2039],
+                [-0.4215, -0.0087, 0.0236],
+                [0.7903, -0.5825, 0.0741],
+                [-1.2216, -0.7398, 0.2099],
+                [1.4137, 0.1527, -0.1037],
+            ]
+        )
+        target = Molecule(species, xyz)
+        moved = xyz.copy()
+        moved[-1, 0] += displacement
+        candidate = Molecule(species, moved)
+        expected = HungarianOrderMatcher(target).match(candidate)[-1]
+        assert expected == approx(0 if displacement == 0 else 0.008751879384, abs=1e-10)
+
+        rotated = Molecule(species, moved * [-1, -1, 1])
+        order, _, _, rmsd = HungarianOrderMatcher(target).match(rotated)
+        assert list(order) == list(range(len(target)))
+        assert rmsd == approx(expected, abs=1e-10)
+        rotate(target, seed=17)
+        assert HungarianOrderMatcher(target).match(candidate)[-1] == approx(expected, abs=1e-10)
+        rotate(rotated, seed=23)
+        assert HungarianOrderMatcher(target).fit(rotated)[1] == approx(expected, abs=1e-10)
+
+    @pytest.mark.parametrize(
+        "coords",
+        [
+            [[0, 0, 0]],
+            [[-1, 0, 0], [0, 0, 0], [1, 0, 0]],
+            [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]],
+            [[1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0], [0, 0, 3]],
+            [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
+        ],
+        ids=["single atom", "linear", "square planar", "square pyramidal", "tetrahedral"],
+    )
+    def test_repeated_principal_moments(self, coords):
+        target = Molecule(["C"] * len(coords), coords)
+        candidate = target.copy()
+        rotate(candidate, seed=42)
+        assert HungarianOrderMatcher(target).fit(candidate)[1] == approx(0, abs=1e-10)
+
     def test_get_rmsd(self):
         mol1 = Molecule.from_file(f"{TEST_DIR}/t3.xyz")
         mol2 = Molecule.from_file(f"{TEST_DIR}/t4.xyz")
@@ -381,7 +502,7 @@ class TestHungarianOrderMatcher:
 
         mol_matcher = HungarianOrderMatcher(mol1)
         _, rmsd = mol_matcher.fit(mol2)
-        assert rmsd == approx(0, abs=6)
+        assert rmsd == approx(0, abs=1e-6)
 
     def test_mismatched_atom_composition(self):
         mol1 = Molecule.from_file(f"{TEST_DIR}/benzene1.xyz")
@@ -447,7 +568,7 @@ class TestHungarianOrderMatcher:
         mol_matcher = HungarianOrderMatcher(mol1)
 
         _, rmsd = mol_matcher.fit(mol2)
-        assert rmsd == approx(0, abs=6)
+        assert rmsd == approx(0, abs=1e-6)
 
 
 class TestGeneticOrderMatcher:
@@ -630,10 +751,9 @@ class TestHungarianOrderMatcherSi:
             self.mol_matcher.fit(mol2)
 
     def test_rotated_molecule(self):
-        # TODO: Checking the cause of the large deviation
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si_cluster_rotated.xyz")
         _, rmsd = self.mol_matcher.fit(mol2)
-        assert rmsd == approx(1.7754666901258942, abs=1e-6)
+        assert rmsd == approx(0, abs=1e-6)
 
     def test_perturbed_atom_position(self):
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si_cluster_perturbed.xyz")
@@ -643,13 +763,12 @@ class TestHungarianOrderMatcherSi:
     def test_permuted_atoms_order(self):
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si_cluster_permuted.xyz")
         _, rmsd = self.mol_matcher.fit(mol2)
-        assert rmsd == approx(0, abs=6)
+        assert rmsd == approx(0, abs=1e-6)
 
     def test_random_match(self):
-        # TODO: Checking the cause of the large deviation
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si_cluster_2.xyz")
         _, rmsd = self.mol_matcher.fit(mol2)
-        assert rmsd == approx(1.7627499333698584, abs=1e-6)
+        assert rmsd == approx(0.3838773565116793, abs=1e-6)
 
 
 class TestGeneticOrderMatcherSi:
@@ -793,7 +912,7 @@ class TestHungarianOrderMatcherSi2O:
     def test_rotated_molecule(self):
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si2O_cluster_rotated.xyz")
         _, rmsd = self.mol_matcher.fit(mol2)
-        assert rmsd == approx(0, abs=6)
+        assert rmsd == approx(0, abs=1e-6)
 
     def test_perturbed_atom_position(self):
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si2O_cluster_perturbed.xyz")
@@ -803,7 +922,7 @@ class TestHungarianOrderMatcherSi2O:
     def test_permuted_atoms_order(self):
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si2O_cluster_permuted.xyz")
         _, rmsd = self.mol_matcher.fit(mol2)
-        assert rmsd == approx(0, abs=6)
+        assert rmsd == approx(0, abs=1e-6)
 
     def test_random_match(self):
         mol2 = Molecule.from_file(f"{TEST_DIR}/Si2O_cluster_2.xyz")
