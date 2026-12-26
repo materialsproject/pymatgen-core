@@ -346,6 +346,38 @@ class TestKabschMatcher:
 
 
 class TestHungarianOrderMatcher:
+    @pytest.mark.parametrize("name", ["cyclopropane", "ammonia", "ethane"])
+    def test_perturbed_symmetric_top(self, name):
+        # Oblate tops have a unique largest moment. Ethane has a unique smallest moment.
+        angles = np.arange(3) * 2 * np.pi / 3
+        ring = np.column_stack((np.cos(angles), np.sin(angles), np.zeros(3)))
+        if name == "ammonia":
+            species = ["N"] + ["H"] * 3
+            coords = np.vstack(([0, 0, 0.38], 0.94 * ring))
+        elif name == "ethane":
+            species = ["C"] * 2 + ["H"] * 6
+            end = np.array([0, 0, 0.77])
+            hydrogens = 1.026 * ring + [0, 0, 1.134]
+            coords = np.vstack((end, -end, hydrogens, -hydrogens))
+        else:
+            species = ["C"] * 3 + ["H"] * 6
+            coords = np.vstack((0.873 * ring, 1.45 * ring + [0, 0, 0.91], 1.45 * ring - [0, 0, 0.91]))
+
+        target = Molecule(species, coords)
+        moving = target.copy()
+        perturb(moving, 0.005, seed=7)
+        # For these ideal tops the original pairing attains the exhaustive minimum.
+        p = moving.cart_coords - moving.center_of_mass
+        q = target.cart_coords - target.center_of_mass
+        expected = np.sqrt(np.mean(np.sum((p @ KabschMatcher.kabsch(p, q) - q) ** 2, axis=1)))
+        for seed in range(5):
+            rotate(target, seed)
+            rotate(moving, seed + 5)
+            candidate = moving.copy()
+            permute(candidate, seed)
+            assert HungarianOrderMatcher(target).match(candidate)[-1] == approx(expected, abs=1e-10)
+            assert HungarianOrderMatcher(candidate).fit(target)[1] == approx(expected, abs=1e-10)
+
     @pytest.mark.parametrize("stretch", [0, 0.002])
     def test_perturbed_benzene(self, stretch):
         theta = np.arange(6) * np.pi / 3

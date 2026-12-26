@@ -966,11 +966,12 @@ class HungarianOrderMatcher(KabschMatcher):
 
     Try the four relative axis sign choices that preserve handedness and
     keep the assignment with the lowest Kabsch RMSD. For nearly symmetric
-    molecules, also try frames defined by atom positions. These replace
-    the principal frame when the principal moments are repeated.
+    molecules, also try frames defined by atom positions. When one pair
+    of moments is close, retain the isolated axis in an additional trial
+    and orient its perpendicular plane using projected sites.
 
     Notes:
-        This method cannot guarantee the best match but is very fast.
+        This heuristic tests at most three frame pairs and cannot guarantee a global minimum.
 
         When aligning molecules, the atoms of the two molecules **must** have same number
         of atoms from the same species.
@@ -1049,7 +1050,7 @@ class HungarianOrderMatcher(KabschMatcher):
 
     @staticmethod
     def permutations(p_atoms, p_centroid, p_weights, q_atoms, q_centroid, q_weights):
-        """Generate four assignments per frame pair, up to eight for nearly symmetric inputs.
+        """Generate four assignments per frame pair, up to twelve for nearly symmetric inputs.
 
         Args:
             p_atoms: atom numbers
@@ -1062,15 +1063,27 @@ class HungarianOrderMatcher(KabschMatcher):
         Yields:
             An array of candidate indices in target order for each sign choice.
         """
-        p_local, p_near, p_degenerate = HungarianOrderMatcher._principal_coordinates(p_centroid, p_weights, p_atoms)
-        q_local, q_near, q_degenerate = HungarianOrderMatcher._principal_coordinates(q_centroid, q_weights, q_atoms)
+        p_local, p_close, p_degenerate, p_axes = HungarianOrderMatcher._principal_coordinates(
+            p_centroid, p_weights, p_atoms
+        )
+        q_local, q_close, q_degenerate, q_axes = HungarianOrderMatcher._principal_coordinates(
+            q_centroid, q_weights, q_atoms
+        )
+        xy_close, yz_close = p_close | q_close
         pairs = [(p_local, q_local)]
-        if (p_near or q_near) and not (p_degenerate and q_degenerate):
+        if (xy_close or yz_close) and not (p_degenerate and q_degenerate):
             # A small distortion can rotate only one set of principal axes. Compare
             # both structures in atom-based frames while keeping the original trials.
             p_anchor = p_local if p_degenerate else HungarianOrderMatcher._anchor_coordinates(p_centroid, p_atoms)
             q_anchor = q_local if q_degenerate else HungarianOrderMatcher._anchor_coordinates(q_centroid, q_atoms)
             pairs.append((p_anchor, q_anchor))
+        if xy_close != yz_close:
+            # Keep the same isolated axis on both sides, even if only one molecule
+            # is a symmetric top. No axis is unique when both gaps are small.
+            index = 2 if xy_close else 0
+            p_projected = HungarianOrderMatcher._anchor_coordinates(p_centroid, p_atoms, p_axes[:, index])
+            q_projected = HungarianOrderMatcher._anchor_coordinates(q_centroid, q_atoms, q_axes[:, index])
+            pairs.append((p_projected, q_projected))
 
         groups = [(np.flatnonzero(p_atoms == z), np.flatnonzero(q_atoms == z)) for z in np.unique(p_atoms)]
         for moving, target in pairs:
@@ -1090,20 +1103,19 @@ class HungarianOrderMatcher(KabschMatcher):
 
     @staticmethod
     def _principal_coordinates(coords, weights, atoms):
-        """Return the primary frame coordinates and flags for close and repeated moments."""
+        """Return frame coordinates, close moment pairs, degeneracy and principal axes."""
         moments, axes = HungarianOrderMatcher._principal_axes(coords, weights)
-        gap = np.min(np.diff(moments))
-        if gap <= np.sqrt(np.finfo(float).eps) * moments[-1]:
-            return HungarianOrderMatcher._anchor_coordinates(coords, atoms), True, True
-
-        # The 1% gap only triggers extra assignments. Resolved axes are always tried.
+        gaps = np.diff(moments)
+        close = gaps <= 0.01 * moments[-1]
+        if gaps.min() <= np.sqrt(np.finfo(float).eps) * moments[-1]:
+            return HungarianOrderMatcher._anchor_coordinates(coords, atoms), close, True, axes
         x, y = axes[:, :2].T
         local = coords @ np.column_stack((x, y, np.cross(x, y)))
-        return local, gap <= 0.01 * moments[-1], False
+        return local, close, False, axes
 
     @staticmethod
-    def _anchor_coordinates(coords, atoms):
-        """Use the farthest site and the site farthest from its axis to orient the molecule."""
+    def _anchor_coordinates(coords, atoms, axis=None):
+        """Orient sites around the supplied principal axis or the direction of the farthest site."""
         radius = np.linalg.norm(coords, axis=1).max()
         if not radius:
             return np.zeros_like(coords)
@@ -1124,11 +1136,14 @@ class HungarianOrderMatcher(KabschMatcher):
             idx = tied[0] if len(tied) == 1 else min(tied, key=environment)
             return vectors[idx], lengths[idx]
 
-        first, scale = longest(coords)
-        x = first / scale
+        if axis is None:
+            first, scale = longest(coords)
+            x = first / scale
+        else:
+            x = axis
         along = coords @ x
         second, length = longest(coords - np.outer(along, x))
-        if length <= scale * 1e-12:
+        if length <= radius * 1e-12:
             # Linear molecules have no transverse direction.
             return np.column_stack((along, np.zeros((len(coords), 2))))
         z = np.cross(x, second)
