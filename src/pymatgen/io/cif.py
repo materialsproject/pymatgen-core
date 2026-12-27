@@ -1765,6 +1765,22 @@ class CifWriter:
         atom_site_moment_crystalaxis_y = []
         atom_site_moment_crystalaxis_z = []
         atom_site_properties: dict[str, list] = defaultdict(list)
+
+        def custom_label(site: PeriodicSite, sp: Species | Element | DummySpecies) -> str | None:
+            # Moments are matched to sites by label, so sites written with one get a generated, unique label
+            has_moment = "magmom" in site.properties or getattr(sp, "spin", None) is not None
+            if site.label == site.species_string or (write_magmoms and has_moment):
+                return None
+            return site.label
+
+        used_labels = {custom_label(site, sp) for site in struct for sp in site.species}
+
+        def generated_label(symbol: str, idx: int) -> str:
+            while (label := f"{symbol}{idx}") in used_labels:
+                idx += 1
+            used_labels.add(label)
+            return label
+
         count = 0
         if symprec is None:
             for site in struct:
@@ -1775,23 +1791,20 @@ class CifWriter:
                     atom_site_fract_y.append(format_str.format(site.b))
                     atom_site_fract_z.append(format_str.format(site.c))
                     atom_site_occupancy.append(str(occu))
-                    site_label = f"{sp.symbol}{count}"
+                    site_label = custom_label(site, sp) or generated_label(sp.symbol, count)
+                    atom_site_label.append(site_label)
 
                     if "magmom" in site.properties:
                         mag = site.properties["magmom"]
                     elif getattr(sp, "spin", None) is not None:
                         mag = sp.spin
                     else:
-                        # Use site label if available for regular sites
-                        site_label = site.label if site.label != site.species_string else site_label
                         mag = 0
-
-                    atom_site_label.append(site_label)
 
                     magmom = Magmom(mag)
                     if write_magmoms and abs(magmom) > 0:
                         moment = Magmom.get_moment_relative_to_crystal_axes(magmom, lattice)
-                        atom_site_moment_label.append(f"{sp.symbol}{count}")
+                        atom_site_moment_label.append(site_label)
                         atom_site_moment_crystalaxis_x.append(format_str.format(moment[0]))
                         atom_site_moment_crystalaxis_y.append(format_str.format(moment[1]))
                         atom_site_moment_crystalaxis_z.append(format_str.format(moment[2]))
@@ -1832,8 +1845,7 @@ class CifWriter:
                     atom_site_fract_x.append(format_str.format(site.a))
                     atom_site_fract_y.append(format_str.format(site.b))
                     atom_site_fract_z.append(format_str.format(site.c))
-                    site_label = site.label if site.label != site.species_string else f"{sp.symbol}{count}"
-                    atom_site_label.append(site_label)
+                    atom_site_label.append(custom_label(site, sp) or generated_label(sp.symbol, count))
                     atom_site_occupancy.append(str(occu))
                     count += 1
 

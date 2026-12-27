@@ -1345,6 +1345,29 @@ def test_cif_writer_non_unique_labels(capsys):
     assert stderr == ""
 
 
+@pytest.mark.parametrize("symprec", [None, 0.01])
+def test_cif_writer_generated_label_avoids_custom_label(symprec):
+    # https://github.com/materialsproject/pymatgen/issues/3701
+    struct = Structure(Lattice.orthorhombic(3, 4, 5), ["Si"] * 3, [[0, 0, 0], [0.1, 0.2, 0.3], [0.5, 0.6, 0.8]])
+    struct[0].label = "Si1"
+    cif = CifWriter(struct, symprec=symprec, refine_struct=False).cif_file
+    labels = next(iter(cif.data.values()))["_atom_site_label"]
+    assert "Si1" in labels
+    assert len(set(labels)) == 3
+
+
+def test_cif_writer_keeps_labels_of_sites_with_magmom():
+    # https://github.com/materialsproject/pymatgen/issues/3772
+    struct = Structure(Lattice.cubic(5), ["Lu", "Al"], [[0, 0, 0], [0.5, 0.5, 0.5]], labels=["Lu0", "Al0"])
+    struct.add_site_property("magmom", [0.5, 0.1])
+    data = next(iter(CifWriter(struct).cif_file.data.values()))
+    assert data["_atom_site_label"] == ["Lu0", "Al0"]
+
+    # written moments refer to sites by label, so both loops use the generated labels
+    data = next(iter(CifWriter(struct, write_magmoms=True).cif_file.data.values()))
+    assert data["_atom_site_label"] == data["_atom_site_moment_label"] == ["Lu0", "Al1"]
+
+
 def _p1bar_cif(atom_sites: str, symops: str = "'x, y, z'\n'-x, -y, -z'") -> str:
     return f"""data_test
 _cell_length_a 5.0
