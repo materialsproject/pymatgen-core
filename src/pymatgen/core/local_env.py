@@ -934,35 +934,104 @@ class VoronoiNN(NearNeighbors):
             PeriodicSite(site.species, site.frac_coords, site.lattice, properties=site.properties, label=site.label)
             for site in structure
         ]
-        sites = list(root_sites)
-        indices = [(idx, 0, 0, 0) for idx in range(len(structure))]
 
-        # Get all neighbors within a certain cutoff. Record both the list of these neighbors and the site indices.
-        all_neighs = structure.get_all_neighbors(self.cutoff, include_index=True, include_image=True)
-        for neighs in all_neighs:
-            sites.extend([x[0] for x in neighs])
-            indices.extend([(x[2],) + x[3] for x in neighs])
+        # Get all neighbors within a certain cutoff using array-based get_neighbor_list
+        # so we deduplicate (site_index, image) pairs BEFORE instantiating PeriodicNeighbor
+        # objects (typically >95% of neighbor pairs are duplicates across centers).
+        n_root = len(structure)
+        _, points_indices, images, distances = structure.get_neighbor_list(r=self.cutoff, sites=structure.sites)
 
-        # Get the non-duplicates (using the site indices for numerical stability)
-        indices_arr = np.array(indices, dtype=np.int64)
-        indices_arr, uniq_inds = np.unique(indices_arr, return_index=True, axis=0)
-        sites = [sites[idx] for idx in uniq_inds]
+        root_site_idx = np.arange(n_root, dtype=np.int64)
+        root_img = np.zeros((n_root, 3), dtype=np.int64)
+        if len(points_indices) > 0:
+            images_int = np.asarray(images, dtype=np.int64)
+            all_site_idx = np.concatenate((root_site_idx, points_indices.astype(np.int64, copy=False)))
+            all_images = np.vstack((root_img, images_int))
+        else:
+            images_int = root_img[:0]
+            all_site_idx = root_site_idx
+            all_images = root_img
 
-        # Sort array such that atoms in the root image are first
+        # Deduplicate in exact lexicographic order of (site_idx, img_a, img_b, img_c).
+        # Fast path: pack into a single order-preserving int64 key when bounds fit.
+        if n_root < (1 << 18) and (
+            len(images_int) == 0 or (int(images_int.min()) >= -16384 and int(images_int.max()) <= 16383)
+        ):
+            keys = (
+                (all_site_idx << 45)
+                | ((all_images[:, 0] + 16384) << 30)
+                | ((all_images[:, 1] + 16384) << 15)
+                | (all_images[:, 2] + 16384)
+            )
+            _, uniq_inds = np.unique(keys, return_index=True)
+        else:
+            indices_arr = np.column_stack((all_site_idx, all_images))
+            _, uniq_inds = np.unique(indices_arr, return_index=True, axis=0)
+
+        uniq_site_idx = all_site_idx[uniq_inds]
+        uniq_images = all_images[uniq_inds]
+
         # Exploit the fact that the array is sorted by the unique operation such that
         # the images associated with atom 0 are first, followed by atom 1, etc.
-        (root_images,) = np.nonzero(np.abs(indices_arr[:, 1:]).max(axis=1) == 0)  # type: ignore[call-overload]
+        (root_images,) = np.nonzero(np.abs(uniq_images).max(axis=1) == 0)  # type: ignore[call-overload]
+        root_images_list = root_images.tolist()
 
-        del indices_arr  # Save memory (tessellations can be costly)
-
-        # Run the tessellation
-        qvoronoi_input = [s.coords for s in sites if s is not None]
+        # Run the tessellation directly from vectorized Cartesian coordinates
+        lattice = structure.lattice
+        all_frac = structure.frac_coords[uniq_site_idx] + uniq_images
+        qvoronoi_input = lattice.get_cartesian_coords(all_frac)
         voro = Voronoi(qvoronoi_input)
+
+        # Single O(R) pass over ridges to map each root site to its incident ridges
+        # and determine which unique neighbor sites actually share a Voronoi facet.
+        site_ridges: dict[int, list[tuple[int, int]]] = {idx: [] for idx in root_images_list}
+        needed_sites: set[int] = set()
+        for ridge_idx, (p0, p1) in enumerate(voro.ridge_points.tolist()):
+            if p0 in site_ridges:
+                site_ridges[p0].append((ridge_idx, p1))
+                needed_sites.add(p1)
+            if p1 in site_ridges:
+                site_ridges[p1].append((ridge_idx, p0))
+                needed_sites.add(p0)
+
+        # Instantiate PeriodicNeighbor objects only for sites that actually appear in a facet.
+        sites: list[PeriodicSite | None] = [None] * len(uniq_inds)
+        for root_pos, uniq_pos in enumerate(root_images_list):
+            sites[uniq_pos] = root_sites[root_pos]
+
+        all_struct_sites = structure.sites
+        for idx in needed_sites:
+            if sites[idx] is None:
+                pindex = int(uniq_site_idx[idx])
+                psite = all_struct_sites[pindex]
+                img_row = uniq_images[idx]
+                sites[idx] = PeriodicNeighbor(
+                    species=psite.species,
+                    coords=all_frac[idx],
+                    lattice=lattice,
+                    properties=psite.properties,
+                    nn_distance=float(distances[uniq_inds[idx] - n_root]),
+                    index=pindex,
+                    image=(int(img_row[0]), int(img_row[1]), int(img_row[2])),
+                    label=psite.label,
+                )
+
+        all_vertices_list = voro.vertices.tolist()
+        coords_list = qvoronoi_input.tolist()
 
         # Get the information for each neighbor
         polyhedra = [
-            self._extract_cell_info(idx, sites, targets, voro, self.compute_adj_neighbors)
-            for idx in root_images.tolist()
+            self._extract_cell_info(
+                idx,
+                sites,
+                targets,
+                voro,
+                self.compute_adj_neighbors,
+                _ridges=site_ridges[idx],
+                _all_vertices=all_vertices_list,
+                _coords=coords_list,
+            )
+            for idx in root_images_list
         ]
         return polyhedra, root_sites
 
@@ -986,7 +1055,18 @@ class VoronoiNN(NearNeighbors):
         image = np.around(np.subtract(site.frac_coords, structure[site_index].frac_coords))
         return tuple(image.astype(int)), site_index
 
-    def _extract_cell_info(self, site_idx, sites, targets, voro, compute_adj_neighbors=False):
+    def _extract_cell_info(
+        self,
+        site_idx,
+        sites,
+        targets,
+        voro,
+        compute_adj_neighbors=False,
+        *,
+        _ridges: list[tuple[int, int]] | None = None,
+        _all_vertices: list[list[float]] | None = None,
+        _coords: list[list[float]] | None = None,
+    ):
         """Get the information about a certain atom from the results of a tessellation.
 
         Args:
@@ -1011,20 +1091,34 @@ class VoronoiNN(NearNeighbors):
                 - adj_neighbors - Facet id's for the adjacent neighbors
         """
         # Get the coordinates of every vertex
-        all_vertices = voro.vertices
+        all_vertices = voro.vertices if _all_vertices is None else _all_vertices
 
         # Get the coordinates of the central site
-        center_coords = sites[site_idx].coords
+        center_coords = sites[site_idx].coords if _coords is None else _coords[site_idx]
+        cx, cy, cz = float(center_coords[0]), float(center_coords[1]), float(center_coords[2])
 
         # Iterate through the faces of the tessellation that include the site in question,
         # in the same order as voro.ridge_dict but without building (and scanning) that dict
-        ridge_points = voro.ridge_points
         ridge_vertices = voro.ridge_vertices
+        if _ridges is None:
+            ridge_points = voro.ridge_points
+            ridges = [
+                (
+                    ridge_idx,
+                    int(
+                        ridge_points[ridge_idx, 0]
+                        if ridge_points[ridge_idx, 1] == site_idx
+                        else ridge_points[ridge_idx, 1]
+                    ),
+                )
+                for ridge_idx in np.flatnonzero((ridge_points == site_idx).any(axis=1)).tolist()
+            ]
+        else:
+            ridges = _ridges
+
         results = {}
-        for ridge_idx in np.flatnonzero((ridge_points == site_idx).any(axis=1)).tolist():
+        for ridge_idx, other_site in ridges:
             vind = ridge_vertices[ridge_idx]
-            nn = ridge_points[ridge_idx].tolist()
-            other_site = nn[0] if nn[1] == site_idx else nn[1]
             if -1 in vind:
                 # -1 indices correspond to the Voronoi cell
                 #  missing a face
@@ -1038,27 +1132,33 @@ class VoronoiNN(NearNeighbors):
             angle = solid_angle(center_coords, facets)
 
             # Compute the volume of associated with this face
-            volume = 0
+            volume = 0.0
             # qvoronoi returns vertices in CCW order, so I can break
             # the face up in to segments (0,1,2), (0,2,3), ... to compute
             # its area where each number is a vertex size
+            v0 = all_vertices[vind[0]]
             for j, k in pairwise(vind[1:]):
                 volume += vol_tetra(
                     center_coords,
-                    all_vertices[vind[0]],
+                    v0,
                     all_vertices[j],
                     all_vertices[k],
                 )
 
-            # Compute the distance of the site to the face
-            face_dist = np.linalg.norm(center_coords - sites[other_site].coords) / 2
+            # Compute the distance and normal of the site to the face
+            other_coords = sites[other_site].coords if _coords is None else _coords[other_site]
+            dx = float(other_coords[0]) - cx
+            dy = float(other_coords[1]) - cy
+            dz = float(other_coords[2]) - cz
+            dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+            face_dist = dist * 0.5
 
             # Compute the area of the face (knowing V=Ad/3)
-            face_area = 3 * volume / face_dist
+            face_area = 3.0 * volume / face_dist
 
             # Compute the normal of the facet
-            normal = np.subtract(sites[other_site].coords, center_coords)
-            normal /= np.linalg.norm(normal)
+            inv_dist = 1.0 / dist
+            normal = np.array((dx * inv_dist, dy * inv_dist, dz * inv_dist), dtype=np.float64)
 
             # Store by face index
             results[other_site] = {
@@ -1096,20 +1196,18 @@ class VoronoiNN(NearNeighbors):
         if compute_adj_neighbors:
             # Initialize storage for the adjacent neighbors
             adj_neighbors = {idx: [] for idx in result_weighted}
+            vert_sets = {idx: frozenset(info["verts"]) for idx, info in result_weighted.items()}
 
             # Find the neighbors that are adjacent by finding those
             #  that contain exactly two vertices
-            for a_ind, a_nn_info in result_weighted.items():
-                # Get the indices for this site
-                a_verts = set(a_nn_info["verts"])
-
-                # Loop over all neighbors that have an index lower that this one
+            for a_ind, a_verts in vert_sets.items():
+                # Loop over all neighbors that have an index lower than this one
                 # The goal here is to exploit the fact that neighbor adjacency is
                 # symmetric (if A is adj to B, B is adj to A)
-                for b_ind, b_nninfo in result_weighted.items():
+                for b_ind, b_verts in vert_sets.items():
                     if b_ind > a_ind:
                         continue
-                    if len(a_verts.intersection(b_nninfo["verts"])) == 2:
+                    if len(a_verts & b_verts) == 2:
                         adj_neighbors[a_ind].append(b_ind)
                         adj_neighbors[b_ind].append(a_ind)
 
@@ -2130,27 +2228,45 @@ def solid_angle(center, coords):
     Returns:
         The solid angle.
     """
-    # Compute the displacement from the center
-    disp = [np.subtract(c, center) for c in coords]
-    disp_list = [vec.tolist() for vec in disp]
+    n = len(coords)
+    if n < 3:
+        return 0.0
 
-    # Compute the magnitude of each vector
-    r_norm = [np.linalg.norm(idx) for idx in disp]
+    cx, cy, cz = float(center[0]), float(center[1]), float(center[2])
+
+    # Compute the displacement from the center and magnitude of each vector
+    dx = [0.0] * n
+    dy = [0.0] * n
+    dz = [0.0] * n
+    r_norm = [0.0] * n
+    for i, c in enumerate(coords):
+        x = float(c[0]) - cx
+        y = float(c[1]) - cy
+        z = float(c[2]) - cz
+        dx[i] = x
+        dy[i] = y
+        dz[i] = z
+        r_norm[i] = math.sqrt(x * x + y * y + z * z)
 
     # Compute the solid angle for each tetrahedron that makes up the facet
     #  Following: https://wikipedia.org/wiki/Solid_angle#Tetrahedron
-    angle = 0
-    for ii in range(1, len(disp) - 1):
+    d0x, d0y, d0z, r0 = dx[0], dy[0], dz[0], r_norm[0]
+    angle = 0.0
+    half_pi = 0.5 * math.pi
+    pi = math.pi
+    for ii in range(1, n - 1):
         jj = ii + 1
-        tp = np.abs(np.dot(disp[0], _cross3(disp_list[ii], disp_list[jj])))
+        x1, y1, z1, r1 = dx[ii], dy[ii], dz[ii], r_norm[ii]
+        x2, y2, z2, r2 = dx[jj], dy[jj], dz[jj], r_norm[jj]
+        tp = abs(d0x * (y1 * z2 - z1 * y2) + d0y * (z1 * x2 - x1 * z2) + d0z * (x1 * y2 - y1 * x2))
         de = (
-            r_norm[0] * r_norm[ii] * r_norm[jj]
-            + r_norm[jj] * np.dot(disp[0], disp[ii])
-            + r_norm[ii] * np.dot(disp[0], disp[jj])
-            + r_norm[0] * np.dot(disp[ii], disp[jj])
+            r0 * r1 * r2
+            + r2 * (d0x * x1 + d0y * y1 + d0z * z1)
+            + r1 * (d0x * x2 + d0y * y2 + d0z * z2)
+            + r0 * (x1 * x2 + y1 * y2 + z1 * z2)
         )
-        _angle = (0.5 * math.pi if tp > 0 else -0.5 * math.pi) if de == 0 else np.arctan(tp / de)
-        angle += (_angle if _angle > 0 else _angle + math.pi) * 2
+        _angle = (half_pi if tp > 0.0 else -half_pi) if de == 0.0 else math.atan(tp / de)
+        angle += (_angle if _angle > 0.0 else _angle + pi) * 2.0
 
     return angle
 
@@ -2169,7 +2285,11 @@ def vol_tetra(vt1, vt2, vt3, vt4):
     Returns:
         float: volume of the tetrahedron.
     """
-    return np.abs(np.dot((vt1 - vt4), _cross3((vt2 - vt4).tolist(), (vt3 - vt4).tolist()))) / 6
+    x4, y4, z4 = float(vt4[0]), float(vt4[1]), float(vt4[2])
+    ax, ay, az = float(vt1[0]) - x4, float(vt1[1]) - y4, float(vt1[2]) - z4
+    bx, by, bz = float(vt2[0]) - x4, float(vt2[1]) - y4, float(vt2[2]) - z4
+    cx, cy, cz = float(vt3[0]) - x4, float(vt3[1]) - y4, float(vt3[2]) - z4
+    return abs(ax * (by * cz - bz * cy) + ay * (bz * cx - bx * cz) + az * (bx * cy - by * cx)) / 6.0
 
 
 def _cross3(vec1: list[float], vec2: list[float]) -> np.ndarray:
