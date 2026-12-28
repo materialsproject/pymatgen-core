@@ -742,6 +742,34 @@ class TestIStructure(MatSciTest):
         hkl = struct.get_miller_index_from_site_indexes([0, 1, 2])
         assert hkl == (2, -1, 0)
 
+    @pytest.mark.parametrize("structure_cls", [Structure, IStructure])
+    @pytest.mark.parametrize("lattice", [Lattice.cubic(3), Lattice.from_parameters(3, 4, 5, 75, 85, 65)])
+    def test_get_miller_index_periodic_images(self, structure_cls, lattice):
+        # Three images of one site define (111), even in a non-orthogonal cell.
+        struct = structure_cls(lattice, ["Fe"], [[0.2, 0.3, 0.4]])
+        images = np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+        original_coords = struct.frac_coords.copy()
+        assert struct.get_miller_index_from_site_indexes([0, 0, 0], jimages=images) == (1, 1, 1)
+        # Translating every image by the same lattice vector preserves orientation.
+        assert struct.get_miller_index_from_site_indexes([0, 0, 0], jimages=images - 2) == (1, 1, 1)
+        assert_array_equal(struct.frac_coords, original_coords)
+
+    def test_get_miller_index_mixed_images(self):
+        struct = Structure(Lattice.cubic(3), ["Fe"] * 3, [[0, 0, 0], [0, 0.5, 0], [0, 0, 0.5]])
+        assert struct.get_miller_index_from_site_indexes([0, 1, 2]) == (1, 0, 0)
+        assert struct.get_miller_index_from_site_indexes([0, 1, 2], jimages=[[0, 0, 0]] * 3) == (1, 0, 0)
+        # The second site is taken from the neighboring cell along a, so the
+        # plane satisfies x - 2*y = 0 in fractional coordinates.
+        assert struct.get_miller_index_from_site_indexes(
+            [0, 1, 2, 0], jimages=[[0, 0, 0], [1, 0, 0], [0, 0, 0], [2, 1, 0]]
+        ) == (-1, 2, 0)
+
+    @pytest.mark.parametrize("jimages", [[[0, 0, 0]], [[0, 0]] * 3, [[0.5, 0, 0]] * 3, [[np.nan, 0, 0]] * 3])
+    def test_get_miller_index_invalid_images(self, jimages):
+        struct = Structure(Lattice.cubic(3), ["Fe"], [[0, 0, 0]])
+        with pytest.raises(ValueError, match="jimages"):
+            struct.get_miller_index_from_site_indexes([0, 0, 0], jimages=jimages)
+
     def test_get_all_neighbors_and_get_neighbors(self):
         struct = self.struct
         nn = struct.get_neighbors_in_shell(struct[0].frac_coords, 2, 4, include_index=True, include_image=True)

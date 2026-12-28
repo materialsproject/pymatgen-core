@@ -2663,12 +2663,15 @@ class IStructure(SiteCollection[PeriodicSite], MSONable):
         site_ids: list[int],
         round_dp: int = 4,
         verbose: bool = True,
+        *,
+        jimages: ArrayLike | None = None,
     ) -> tuple[int, ...]:
         """Get the Miller index of a plane from a set of sites indexes.
 
         A minimum of 3 sites are required. If more than 3 sites are given
         the best plane that minimises the distance to all points will be
-        calculated.
+        calculated. Sites can be selected from different unit cells by
+        supplying a lattice translation for each site index.
 
         Args:
             site_ids (list[int]): A list of site indexes to consider. A
@@ -2678,12 +2681,28 @@ class IStructure(SiteCollection[PeriodicSite], MSONable):
             round_dp (int, optional): The number of decimal places to round the
                 miller index to.
             verbose (bool, optional): Whether to print warnings.
+            jimages (array-like, optional): Integer lattice translations of shape
+                (len(site_ids), 3), added to the selected fractional coordinates.
+                None uses the sites as stored, without additional translations.
+                A site index can occur multiple times with different translations.
 
         Returns:
             tuple[int, ...]: The Miller index.
         """
+        coords = self.frac_coords[site_ids]
+        if jimages is not None:
+            images = np.asarray(jimages)
+            if (
+                images.shape != coords.shape
+                or images.dtype.kind not in "iuf"
+                or not np.isfinite(images).all()
+                or not np.equal(images, np.rint(images)).all()
+            ):
+                raise ValueError("jimages must contain one integer lattice translation of length 3 per site index")
+            coords = coords + images
+
         return self.lattice.get_miller_index_from_coords(
-            self.frac_coords[site_ids],
+            coords,
             coords_are_cartesian=False,
             round_dp=round_dp,
             verbose=verbose,
