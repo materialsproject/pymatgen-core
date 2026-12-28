@@ -770,6 +770,29 @@ class TestIStructure(MatSciTest):
         with pytest.raises(ValueError, match="jimages"):
             struct.get_miller_index_from_site_indexes([0, 0, 0], jimages=jimages)
 
+    @pytest.mark.parametrize(
+        "jimages",
+        [
+            np.empty((0, 3), dtype=int),
+            [[0, 0, 0], [1, 0, 0]],
+            [[0, 0, 0]] * 3,
+            [[0, 0, 0], [1, 1, 0], [2, 2, 0]],
+        ],
+    )
+    def test_get_miller_index_degenerate_images(self, jimages):
+        struct = Structure(Lattice.cubic(3), ["Fe"], [[0.2, 0.3, 0.4]])
+        with pytest.raises(ValueError, match="non-collinear"):
+            struct.get_miller_index_from_site_indexes([0] * len(jimages), jimages=jimages)
+
+    def test_get_miller_index_non_coplanar_images(self):
+        struct = Structure(Lattice.cubic(3), ["Fe"], [[0.2, 0.3, 0.4]])
+        images = np.array([[0, 0, 0], [3, 0, 0], [0, 2, 0], [0, 0, 1]])
+        site_ids = [0] * len(images)
+        expected = struct.lattice.get_miller_index_from_coords(
+            struct.frac_coords[site_ids] + images, coords_are_cartesian=False, verbose=False
+        )
+        assert struct.get_miller_index_from_site_indexes(site_ids, verbose=False, jimages=images) == expected
+
     def test_get_all_neighbors_and_get_neighbors(self):
         struct = self.struct
         nn = struct.get_neighbors_in_shell(struct[0].frac_coords, 2, 4, include_index=True, include_image=True)

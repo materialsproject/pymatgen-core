@@ -2685,6 +2685,7 @@ class IStructure(SiteCollection[PeriodicSite], MSONable):
                 (len(site_ids), 3), added to the selected fractional coordinates.
                 None uses the sites as stored, without additional translations.
                 A site index can occur multiple times with different translations.
+                The translated sites must include at least three non-collinear points.
 
         Returns:
             tuple[int, ...]: The Miller index.
@@ -2700,6 +2701,8 @@ class IStructure(SiteCollection[PeriodicSite], MSONable):
             ):
                 raise ValueError("jimages must contain one integer lattice translation of length 3 per site index")
             coords = coords + images
+            if len(coords) < 3 or np.linalg.matrix_rank(coords - coords[0]) < 2:
+                raise ValueError("jimages must select at least three non-collinear sites")
 
         return self.lattice.get_miller_index_from_coords(
             coords,
