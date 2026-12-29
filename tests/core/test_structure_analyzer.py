@@ -164,6 +164,16 @@ class TestMiscFunction(MatSciTest):
         ]
         struct = Structure(lattice, elems, coords)
         assert oxide_type(struct, 1.1) == "hydroxide"
+        # Two O-H pairs: each pair appears once in the O-by-H distance matrix
+        assert oxide_type(struct, 1.1, return_nbonds=True) == ("hydroxide", 2)
+
+        # A single isolated hydroxide group has one O-H bond
+        struct = Structure(
+            Lattice.cubic(20.0),
+            ["O", "H", "Li"],
+            [[0, 0, 0], [0.05, 0, 0], [0.5, 0.5, 0.5]],
+        )
+        assert oxide_type(struct, return_nbonds=True) == ("hydroxide", 1)
 
         el_li = Element("Li")
         el_n = Element("N")
