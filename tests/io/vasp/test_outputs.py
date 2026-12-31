@@ -1674,6 +1674,19 @@ class TestOszicar(MatSciTest):
         assert oszicar.final_energy == approx(-526.63928)
         assert set(oszicar.ionic_steps[-1]) == {"F", "E0", "dE", "mag"}
 
+    @pytest.mark.parametrize("stop", [2, -1], ids=["first-step", "last-step"])
+    def test_all_energies_incomplete_ionic_step(self, stop):
+        source = Path(VASP_OUT_DIR) / "OSZICAR"
+        lines = source.read_text(encoding="utf-8").splitlines(keepends=True)
+        path = Path(self.tmp_path) / "OSZICAR"
+        path.write_text("".join(lines[:stop]), encoding="utf-8")
+
+        partial = Oszicar(path)
+        complete = Oszicar(source)
+        n_complete = len(partial.ionic_steps)
+        assert len(partial.electronic_steps) == n_complete + 1
+        assert partial.all_energies == complete.all_energies[:n_complete]
+
     def test_static(self):
         fpath = f"{TEST_DIR}/fixtures/static_silicon/OSZICAR"
         oszicar = Oszicar(fpath)
