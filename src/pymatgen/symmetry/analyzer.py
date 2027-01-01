@@ -101,8 +101,14 @@ class SpacegroupAnalyzer:
 
         Args:
             structure (Structure | IStructure): Structure to find symmetry
-            symprec (float): Tolerance for symmetry finding. Defaults to 0.01,
-                which is fairly strict and works well for properly refined
+            symprec (float): Tolerance for symmetry finding, passed to spglib as
+                its distance tolerance: a Cartesian distance in the length unit of
+                the lattice (Angstrom for a Structure). Roughly, two positions count
+                as the same if they are closer than symprec, so the operations found
+                are approximate, not necessarily exact. spglib may adjust the
+                tolerance internally so that the operations form a group, so symprec
+                is not a strict bound on their error. Defaults to 0.01, which is
+                fairly strict and works well for properly refined
                 structures with atoms in the proper symmetry coordinates. For
                 structures with slight deviations from their proper atomic
                 positions (e.g., structures relaxed with electronic structure
@@ -351,6 +357,12 @@ class SpacegroupAnalyzer:
     def get_symmetry_operations(self, cartesian: bool = False) -> list[SymmOp]:
         """Return symmetry operations as a list of SymmOp objects. By default returns
         fractional coord sym_ops. But Cartesian can be returned too.
+
+        The fractional translations are not spglib's raw values: each component is
+        rounded to the nearest fraction with denominator at most 1000
+        (Fraction.limit_denominator(1000)), and components of +1 or -1 are set to 0.
+        Like the rotations, they are found to within a tolerance (see symprec in
+        __init__), so they need not map the structure onto itself exactly.
 
         Returns:
             list[SymmOp]: symmetry operations.
