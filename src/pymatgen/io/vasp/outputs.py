@@ -4918,14 +4918,15 @@ class Oszicar:
 
     @property
     def all_energies(self) -> tuple[tuple[float | str, ...], ...]:
-        """Compilation of all energies from all electronic steps and ionic steps
-        as a tuple of list of energies, e.g.
-        ((4507.24605593, 143.824705755, -512.073149912, ...), ...).
+        """Electronic energies (E) followed by the free energy (F) for each completed ionic step.
+
+        If the file ends before the last ionic summary, the unfinished step's
+        electronic energies are still available in ``electronic_steps``.
         """
         all_energies: list[tuple] = []
-        for i in range(len(self.electronic_steps)):
-            energies: list[float | str] = [step["E"] for step in self.electronic_steps[i]]
-            energies.append(self.ionic_steps[i]["F"])
+        for steps, ionic_step in zip(self.electronic_steps, self.ionic_steps, strict=False):
+            energies: list[float | str] = [step["E"] for step in steps]
+            energies.append(ionic_step["F"])
             all_energies.append(tuple(energies))
         return tuple(all_energies)
 
